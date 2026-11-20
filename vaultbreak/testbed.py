@@ -1,4 +1,4 @@
-"""Unified JSON-safe Keystone subsystem testbed report for VaultBreak."""
+"""Unified 37-source JSON-safe Keystone subsystem testbed report for VaultBreak."""
 
 from __future__ import annotations
 
@@ -15,18 +15,20 @@ from keystone.content import material_digest, mesh_digest
 from keystone.culling import cull_scene, culling_enabled
 from keystone.gltf import load_gltf
 from keystone.gpu.instancing import plan_instanced
+from keystone.input import InputMap
 from keystone.nav_agent import nav_agent_report
+from keystone.nav_authoring import scene_boxes
 from keystone.particles import particles_report
 from keystone.pathfinding import find_path, path_report
 from keystone.picking import hit_report, overlap_report
 from keystone.root_motion_presenter import root_motion_presenter_report
 from keystone.scene import OVERLAY_LAYER
 from keystone.scene_diff import diff_scene_documents
-from keystone.scene_snapshot import scene_to_dict
+from keystone.scene_snapshot import scene_from_dict, scene_to_dict
 from keystone.schema_diff import current_versions
 from keystone.skin import bone_matrices, skin_mesh
 from keystone.steering import Agent, seek, steering_report
-from keystone.tilemap import tilemap_report
+from keystone.tilemap import TileMap, tilemap_report
 
 from vaultbreak.assets import GUARDIAN_GLTF_REL, PROJECT_DIR
 from vaultbreak.profile import SCHEMA_VERSION as PROFILE_SCHEMA_VERSION
@@ -117,11 +119,10 @@ def build_testbed_report(game: Any) -> dict[str, object]:
     floor_asset = game.assets.get("mesh.vault_tilemap")
     relic_mat_asset = game.assets.get("material.relic_gold")
 
+    scene_doc = scene_to_dict(scene, game.assets)
+    restored_scene = scene_from_dict(scene_doc, game.assets, game.component_types)
     if game.initial_scene_snapshot is not None:
-        diff = diff_scene_documents(
-            game.initial_scene_snapshot,
-            scene_to_dict(scene, game.assets),
-        )
+        diff = diff_scene_documents(game.initial_scene_snapshot, scene_doc)
         scene_diff_summary: dict[str, object] = {
             "schema": diff["schema"],
             "has_changes": bool(diff["has_changes"]),
@@ -138,13 +139,33 @@ def build_testbed_report(game: Any) -> dict[str, object]:
             "changed": 0,
         }
 
+    rt_tilemap = TileMap.from_dict(level.tilemap.to_dict())
+    mapping = InputMap()
+    game.bind_input(mapping)
+    restored_map = InputMap.from_dict(mapping.to_dict())
+    nav_scene_boxes = scene_boxes(scene)
+
     report: dict[str, object] = {
         "engine_version": KEYSTONE_VERSION,
         "schema_versions": current_versions(),
         "tilemap": tilemap_report(level.tilemap),
+        "tilemap_dynamic": {
+            "secret_opened": level.secret_opened,
+            "solid_cells": len(level.tilemap.solid),
+            "roundtrip_match": rt_tilemap.solid == level.tilemap.solid,
+        },
         "broadphase": {
             "proxies": len(sim.broadphase),
             "cell_size": sim.broadphase.cell_size,
+        },
+        "physics_extended": {
+            "cameras": len(sim.cameras),
+            "active_cameras": sum(1 for c in sim.cameras if c.disabled_timer <= 0.0),
+            "emp_active": sim.emp_orb is not None,
+            "smoke_active": sim.smoke_cloud is not None,
+            "on_platform": sim.on_platform,
+            "crouching": sim.crouching,
+            "terminal_hacked": sim.terminal_hacked,
         },
         "triggers": {
             "active": sorted(sim.triggers.active),
@@ -154,6 +175,13 @@ def build_testbed_report(game: Any) -> dict[str, object]:
         "navigation": {
             "sample_route": path_report(sample_route),
             "nav_agents": [nav_agent_report(s.agent) for s in sim.sentinels],
+        },
+        "nav_authoring": {
+            "scene_boxes": len(nav_scene_boxes),
+            "nav_width": level.nav_grid_open.width,
+            "nav_height": level.nav_grid_open.height,
+            "blocked_locked": len(level.nav_grid_locked.blocked),
+            "blocked_open": len(level.nav_grid_open.blocked),
         },
         "steering": sentinel_steering,
         "camera_path": camera_path_player_report(game.intro_player),
@@ -170,6 +198,10 @@ def build_testbed_report(game: Any) -> dict[str, object]:
         ),
         "audio_spatial": game.audio.spatial_snapshot(sim),
         "animation_state": [machine.report() for machine in game.sentinel_machines],
+        "animation_events": {
+            "events_fired": game.animation_events_fired,
+            "controllers": len(game.sentinel_machines) + 1,
+        },
         "skinning": _skinning_report(scene),
         "gltf": _gltf_report(),
         "root_motion": (
@@ -205,12 +237,23 @@ def build_testbed_report(game: Any) -> dict[str, object]:
             "skin_saved_calls": merged["skin_saved_calls"],
             "overlay_calls": merged["overlay_calls"],
         },
+        "scene_snapshot": {
+            "schema": scene_doc["schema"],
+            "nodes": len(list(restored_scene.traverse())),
+            "roundtrip_ok": restored_scene.find_by_id("vault_level") is not None,
+        },
         "scene_diff": scene_diff_summary,
         "history": {
             "capacity": game.scene_history.capacity,
             "count": len(game.scene_history.values()),
             "can_undo": bool(game.scene_history.can_undo),
             "can_redo": bool(game.scene_history.can_redo),
+        },
+        "input_contexts": {
+            "contexts": restored_map.list_contexts(),
+            "active": restored_map.get_context(),
+            "actions": len(restored_map.list_actions()),
+            "unbound": restored_map.unbound_buttons(game.actions()["buttons"]),
         },
         "agents": _agents_report(game, sim),
         "lifecycle": game.lifecycle.describe() if game.lifecycle is not None else {},

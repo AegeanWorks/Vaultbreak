@@ -11,7 +11,7 @@ from keystone.input import ActionState
 from keystone.math3d import Vec3
 from keystone.nav_agent import NavAgent
 from keystone.pathfinding import Cell
-from keystone.physics import AABB, Ray, raycast
+from keystone.physics import AABB, Ray, Sphere, ray_sphere, raycast, resolve_sphere_aabb
 from keystone.replay import CommandLog
 from keystone.rng import RandomStream
 from keystone.triggers import TriggerTracker, TriggerVolume
@@ -19,22 +19,28 @@ from keystone.triggers import TriggerTracker, TriggerVolume
 from vaultbreak.level import (
     RELIC_NAMES,
     DifficultySpec,
+    SecurityCameraSpec,
     VaultLevel,
     build_vault_level,
     get_difficulty,
     is_laser_active,
+    platform_pose_and_velocity,
 )
 
 MAX_PITCH = math.radians(85.0)
 PLAYER_HALF = Vec3(0.35, 0.9, 0.35)
 SENTINEL_HALF = Vec3(0.35, 0.85, 0.35)
 WALK_SPEED = 4.2
+CROUCH_SPEED = 2.4
 SPRINT_SPEED = 6.4
 JUMP_SPEED = 7.4
 PATROL_SPEED = 2.5
 CHASE_SPEED = 3.4
 VISION_HALF_ANGLE_RAD = math.radians(57.5)
 VISION_CONE_COS = math.cos(VISION_HALF_ANGLE_RAD)
+CAMERA_HALF_ANGLE_RAD = math.radians(42.0)
+CAMERA_CONE_COS = math.cos(CAMERA_HALF_ANGLE_RAD)
+HEAR_CROUCH_RANGE = 1.1
 HEAR_WALK_RANGE = 2.8
 HEAR_SPRINT_RANGE = 5.5
 
@@ -53,11 +59,43 @@ class SentinelState:
     suspicion: float = 0.0
     alert_timer: float = 0.0
     replan_timer: float = 0.0
+    stun_timer: float = 0.0
     yaw: float = 0.0
 
     @property
     def position(self) -> Vec3:
         return self.agent.position
+
+
+@dataclass(slots=True)
+class CameraState:
+    """Mutable state for one sweeping security camera."""
+
+    index: int
+    spec: SecurityCameraSpec
+    yaw: float
+    suspicion: float = 0.0
+    disabled_timer: float = 0.0
+    alert_cooldown: float = 0.0
+
+
+@dataclass(slots=True)
+class EmpOrbState:
+    """Flying EMP/smoke projectile resolved against level geometry via Sphere/AABB physics."""
+
+    position: Vec3
+    velocity: Vec3
+    radius: float = 0.22
+    fuse: float = 0.45
+
+
+@dataclass(slots=True)
+class SmokeCloudState:
+    """Active EMP smoke sphere that blocks sentinel and camera line of sight."""
+
+    center: Vec3
+    radius: float = 3.2
+    timer: float = 4.5
 
 
 class VaultSim:
@@ -85,9 +123,8 @@ class VaultSim:
         self.triggers = TriggerTracker()
         self.command_log = CommandLog(seed=self.seed)
 
-        self._wall_named_boxes: tuple[tuple[str, AABB], ...] = tuple(
-            (f"wall_{idx}", box) for idx, box in enumerate(self.level.wall_boxes)
-        )
+        self._wall_named_boxes: tuple[tuple[str, AABB], ...] = ()
+        self._refresh_wall_boxes()
         self.player: CharacterBody = CharacterBody(
             position=self.level.world_center(
                 self.level.player_spawn, PLAYER_HALF.y + self.controller.skin
@@ -97,11 +134,13 @@ class VaultSim:
         )
         self.player_yaw: float = 0.0
         self.player_pitch: float = 0.0
+        self.crouching: bool = False
         self.time: float = 0.0
         self.score: int = 0
         self.max_integrity: int = self.difficulty_spec.integrity
         self.integrity: int = self.max_integrity
         self.gate_open: bool = False
+        self.terminal_hacked: bool = False
         self.relics: list[bool] = [False, False, False]
         self.gold: list[bool] = [False] * len(self.level.gold_cells)
         self.gold_collected: int = 0
@@ -118,18 +157,38 @@ class VaultSim:
         self.scan_timer: float = 0.0
         self.cloak_cooldown: float = 0.0
         self.cloak_timer: float = 0.0
+        self.emp_cooldown: float = 0.0
+        self.emp_uses: int = 0
+        self.emp_orb: EmpOrbState | None = None
+        self.smoke_cloud: SmokeCloudState | None = None
         self.alarm_cooldown: float = 0.0
         self.distance_moved: float = 0.0
         self.events: list[str] = []
         self.sentinels: list[SentinelState] = []
+        self.cameras: list[CameraState] = []
+
+        plat_pos, plat_vel = platform_pose_and_velocity(self.level.platform, 0.0)
+        self.platform_position: Vec3 = plat_pos
+        self.platform_velocity: Vec3 = plat_vel
+        self.on_platform: bool = False
 
         self._populate_broadphase()
         self._init_sentinels()
+        self._init_cameras()
+
+    def _refresh_wall_boxes(self) -> None:
+        self._wall_named_boxes = tuple(
+            (f"wall_{idx}", box) for idx, box in enumerate(self.level.wall_boxes)
+        )
 
     def _populate_broadphase(self) -> None:
         self.broadphase.clear()
         self.broadphase.insert("floor", self.level.floor_box)
         self.broadphase.insert("dais", self.level.dais_box)
+        self.broadphase.insert(
+            "platform",
+            AABB(self.platform_position, self.level.platform.half_extents),
+        )
         for key, box in self._wall_named_boxes:
             self.broadphase.insert(key, box)
         if not self.gate_open:
@@ -177,6 +236,12 @@ class VaultSim:
                 )
             )
 
+    def _init_cameras(self) -> None:
+        self.cameras = [
+            CameraState(index=idx, spec=spec, yaw=spec.base_yaw)
+            for idx, spec in enumerate(self.level.cameras)
+        ]
+
     @property
     def relics_collected(self) -> int:
         return sum(1 for collected in self.relics if collected)
@@ -189,9 +254,9 @@ class VaultSim:
 
     @property
     def max_suspicion(self) -> float:
-        if not self.sentinels:
-            return 0.0
-        return max(s.suspicion for s in self.sentinels)
+        s_max = max((s.suspicion for s in self.sentinels), default=0.0)
+        c_max = max((c.suspicion for c in self.cameras), default=0.0)
+        return max(s_max, c_max)
 
     def active_lasers(self) -> tuple[bool, ...]:
         """Return active state for each floor laser barrier."""
@@ -201,11 +266,19 @@ class VaultSim:
 
     def eye_position(self) -> Vec3:
         """Return the player's first-person eye position."""
+        eye_height = 1.05 if self.crouching else 1.55
         return Vec3(
             self.player.position.x,
-            self.player.position.y - self.player.half_extents.y + 1.55,
+            self.player.position.y - self.player.half_extents.y + eye_height,
             self.player.position.z,
         )
+
+    def camera_world_position(self, cam: CameraState) -> Vec3:
+        """Return the lens world position for a wall-mounted security camera."""
+        base = self.level.world_center(cam.spec.cell, 2.55)
+        fwd_x = math.sin(cam.spec.base_yaw)
+        fwd_z = -math.cos(cam.spec.base_yaw)
+        return Vec3(base.x + fwd_x * 1.05, base.y, base.z + fwd_z * 1.05)
 
     def forward_horizontal(self) -> Vec3:
         """Return the horizontal unit forward vector for player yaw."""
@@ -264,6 +337,26 @@ class VaultSim:
             sentinel.agent.replan()
         return True
 
+    def hack_terminal(self) -> bool:
+        """Disable all security cameras and breach the secret wall via TileMap.with_cell."""
+        if self.terminal_hacked or self.outcome != "active":
+            return False
+        self.terminal_hacked = True
+        self.score += 200
+        self.level = self.level.with_secret_opened()
+        self._refresh_wall_boxes()
+        self._populate_broadphase()
+        for cam in self.cameras:
+            cam.disabled_timer = max(cam.disabled_timer, 14.0)
+            cam.suspicion = 0.0
+        for sentinel in self.sentinels:
+            sentinel.agent.grid = (
+                self.level.nav_grid_open if self.gate_open else self.level.nav_grid_locked
+            )
+            sentinel.agent.replan()
+        self.events.append("terminal_hacked")
+        return True
+
     def collect_relic(self, index: int) -> bool:
         """Collect relic ``index`` if not already taken."""
         if not 0 <= index < len(self.relics):
@@ -320,12 +413,28 @@ class VaultSim:
         self.events.append("cloak_activated")
         return True
 
+    def launch_emp(self) -> bool:
+        """Launch a bouncing EMP/smoke sphere that stuns sentinels and blocks vision."""
+        if self.outcome != "active" or self.emp_cooldown > 0.0 or self.emp_orb is not None:
+            return False
+        fwd = self.forward_horizontal()
+        spawn = self.eye_position() + fwd * 0.65
+        velocity = fwd * 8.5 + Vec3(0.0, 2.4, 0.0)
+        self.emp_orb = EmpOrbState(position=spawn, velocity=velocity, radius=0.22, fuse=0.45)
+        self.emp_cooldown = 12.0
+        self.emp_uses += 1
+        self.events.append("emp_launched")
+        return True
+
     def _lure_nearest_sentinel(self, cell: Cell, *, duration: float) -> None:
         if not self.sentinels:
             return
         target_pos = self.level.world_center(cell, SENTINEL_HALF.y)
+        candidates = [s for s in self.sentinels if s.stun_timer <= 0.0]
+        if not candidates:
+            return
         nearest = min(
-            self.sentinels,
+            candidates,
             key=lambda s: (s.position - target_pos).length_squared(),
         )
         if nearest.state == "chase":
@@ -336,7 +445,14 @@ class VaultSim:
             nearest.alertness = max(1.0, nearest.suspicion)
             nearest.alert_timer = duration
 
-    def _has_line_of_sight(self, origin: Vec3, target: Vec3, *, max_range: float) -> bool:
+    def _has_line_of_sight(
+        self,
+        origin: Vec3,
+        target: Vec3,
+        *,
+        max_range: float,
+        respect_smoke: bool = True,
+    ) -> bool:
         delta = target - origin
         dist_sq = delta.length_squared()
         if dist_sq < 1e-9:
@@ -345,6 +461,10 @@ class VaultSim:
         if dist > max_range:
             return False
         ray = Ray(origin, delta / dist, t_max=dist)
+        if respect_smoke and self.smoke_cloud is not None:
+            smoke_hit = ray_sphere(ray, Sphere(self.smoke_cloud.center, self.smoke_cloud.radius))
+            if smoke_hit is not None and smoke_hit <= dist:
+                return False
         colliders: tuple[tuple[str, AABB], ...] = (
             self._wall_named_boxes
             if self.gate_open
@@ -359,6 +479,8 @@ class VaultSim:
         self, sentinel: SentinelState, sprinting: bool
     ) -> tuple[bool, float]:
         """Return ``(detected, speed_factor)`` using directional cone + hearing."""
+        if sentinel.stun_timer > 0.0:
+            return False, 0.0
         sentinel_eye = Vec3(sentinel.position.x, 1.35, sentinel.position.z)
         player_eye = self.eye_position()
         dx = player_eye.x - sentinel_eye.x
@@ -372,7 +494,11 @@ class VaultSim:
                 return True, 1.2
             return False, 0.0
 
-        hear_range = HEAR_SPRINT_RANGE if sprinting else HEAR_WALK_RANGE
+        hear_range = (
+            HEAR_SPRINT_RANGE
+            if sprinting
+            else (HEAR_CROUCH_RANGE if self.crouching else HEAR_WALK_RANGE)
+        )
         sight_range = (
             self.difficulty_spec.sprint_sight_range
             if sprinting
@@ -395,7 +521,88 @@ class VaultSim:
         if not self._has_line_of_sight(sentinel_eye, player_eye, max_range=sight_range):
             return False, 0.0
         closeness = 1.6 if dist_xz < 4.0 else 1.0
+        if self.crouching:
+            closeness *= 0.65
         return True, closeness
+
+    def _update_cameras(self, dt: float) -> None:
+        player_eye = self.eye_position()
+        for cam in self.cameras:
+            cam.disabled_timer = max(0.0, cam.disabled_timer - dt)
+            cam.alert_cooldown = max(0.0, cam.alert_cooldown - dt)
+            cam.yaw = cam.spec.base_yaw + math.sin(self.time * cam.spec.sweep_speed) * cam.spec.sweep_rad
+            if cam.disabled_timer > 0.0 or self.cloak_timer > 0.0:
+                cam.suspicion = max(0.0, cam.suspicion - 0.8 * dt)
+                continue
+            origin = self.camera_world_position(cam)
+            dx = player_eye.x - origin.x
+            dz = player_eye.z - origin.z
+            dist_xz = math.hypot(dx, dz)
+            seen = False
+            if 0.2 <= dist_xz <= cam.spec.sight_range:
+                fwd_x = math.sin(cam.yaw)
+                fwd_z = -math.cos(cam.yaw)
+                dot = (dx * fwd_x + dz * fwd_z) / dist_xz
+                if dot >= CAMERA_CONE_COS and self._has_line_of_sight(
+                    origin, player_eye, max_range=cam.spec.sight_range + 1.5
+                ):
+                    seen = True
+            if seen:
+                rate = 0.85 * self.difficulty_spec.sentinel_speed_scale * (0.65 if self.crouching else 1.0)
+                cam.suspicion = min(1.0, cam.suspicion + rate * dt)
+                if cam.suspicion >= 1.0 and cam.alert_cooldown <= 0.0:
+                    cam.alert_cooldown = 5.0
+                    self.events.append(f"camera_alert:{cam.index}")
+                    cell = self.level.nearest_open_cell(self.player.position, gate_open=self.gate_open)
+                    self._lure_nearest_sentinel(cell, duration=4.5)
+            else:
+                cam.suspicion = max(0.0, cam.suspicion - 0.65 * dt)
+
+    def _update_emp_and_smoke(self, dt: float) -> None:
+        if self.smoke_cloud is not None:
+            self.smoke_cloud.timer = max(0.0, self.smoke_cloud.timer - dt)
+            if self.smoke_cloud.timer == 0.0:
+                self.smoke_cloud = None
+
+        orb = self.emp_orb
+        if orb is None:
+            return
+        vel = Vec3(orb.velocity.x, orb.velocity.y - 14.0 * dt, orb.velocity.z)
+        pos = orb.position + vel * dt
+        sphere = Sphere(pos, orb.radius)
+        nearby = self._colliders_near(AABB(pos, Vec3(orb.radius, orb.radius, orb.radius)))
+        for box in nearby:
+            resolved = resolve_sphere_aabb(sphere, box)
+            if resolved != pos:
+                delta = resolved - pos
+                vx = -vel.x * 0.45 if abs(delta.x) > 1e-6 else vel.x * 0.85
+                vy = max(1.2, -vel.y * 0.45) if delta.y > 1e-6 else vel.y
+                vz = -vel.z * 0.45 if abs(delta.z) > 1e-6 else vel.z * 0.85
+                pos = resolved
+                vel = Vec3(vx, vy, vz)
+                sphere = Sphere(pos, orb.radius)
+
+        orb.position = pos
+        orb.velocity = vel
+        orb.fuse = max(0.0, orb.fuse - dt)
+        if orb.fuse <= 0.0:
+            self._detonate_emp(pos)
+
+    def _detonate_emp(self, center: Vec3) -> None:
+        self.emp_orb = None
+        smoke_center = Vec3(center.x, max(0.8, center.y), center.z)
+        self.smoke_cloud = SmokeCloudState(center=smoke_center, radius=3.2, timer=4.5)
+        for sentinel in self.sentinels:
+            if (sentinel.position - center).length() <= 4.8:
+                sentinel.stun_timer = 4.5
+                sentinel.suspicion = 0.0
+                sentinel.alertness = 0.0
+                sentinel.state = "patrol"
+        for cam in self.cameras:
+            if (self.camera_world_position(cam) - center).length() <= 6.5:
+                cam.disabled_timer = 8.0
+                cam.suspicion = 0.0
+        self.events.append("emp_detonated")
 
     def _apply_damage(self, event_name: str) -> None:
         if self.damage_cooldown > 0.0 or self.outcome != "active":
@@ -408,7 +615,35 @@ class VaultSim:
             self.outcome = "captured"
             self.events.append("captured")
 
-    def _update_player(self, dt: float, actions: ActionState, sprinting: bool) -> None:
+    def _update_platform_and_player(
+        self, dt: float, actions: ActionState, sprinting: bool
+    ) -> None:
+        prev_plat = AABB(self.platform_position, self.level.platform.half_extents)
+        next_pos, next_vel = platform_pose_and_velocity(self.level.platform, self.time)
+        self.platform_position = next_pos
+        self.platform_velocity = next_vel
+        self.broadphase.insert(
+            "platform",
+            AABB(self.platform_position, self.level.platform.half_extents),
+        )
+
+        feet_y = self.player.position.y - self.player.half_extents.y
+        plat_top = prev_plat.center.y + prev_plat.half_extents.y
+        riding = (
+            self.player.on_ground
+            and abs(feet_y - plat_top) <= 0.14
+            and abs(self.player.position.x - prev_plat.center.x)
+            <= prev_plat.half_extents.x + self.player.half_extents.x + 0.06
+            and abs(self.player.position.z - prev_plat.center.z)
+            <= prev_plat.half_extents.z + self.player.half_extents.z + 0.06
+        )
+        self.on_platform = bool(riding)
+
+        if "crouch" in actions.pressed:
+            self.crouching = not self.crouching
+        if sprinting:
+            self.crouching = False
+
         self.player_yaw = (self.player_yaw + float(actions.look_yaw)) % math.tau
         self.player_pitch = max(
             -MAX_PITCH, min(MAX_PITCH, self.player_pitch + float(actions.look_pitch))
@@ -419,11 +654,12 @@ class VaultSim:
         length_sq = move_dir.length_squared()
         if length_sq > 1.0:
             move_dir = move_dir / math.sqrt(length_sq)
-        speed = SPRINT_SPEED if sprinting else WALK_SPEED
+        speed = SPRINT_SPEED if sprinting else (CROUCH_SPEED if self.crouching else WALK_SPEED)
         wish = move_dir * speed
 
         body = self.player
         if "jump" in actions.pressed and body.on_ground:
+            self.crouching = False
             body = CharacterBody(
                 position=body.position,
                 half_extents=body.half_extents,
@@ -434,7 +670,13 @@ class VaultSim:
 
         prev_pos = body.position
         nearby = self._colliders_near(body.box())
-        self.player = self.controller.step(body, wish, dt, nearby)
+        self.player = self.controller.step(
+            body,
+            wish,
+            dt,
+            nearby,
+            platform_velocity=next_vel if riding else None,
+        )
         delta_xz = Vec3(
             self.player.position.x - prev_pos.x,
             0.0,
@@ -473,6 +715,9 @@ class VaultSim:
             switch_pos = self.level.world_center(self.level.switch_cell, 1.0)
             if (switch_pos - self.player.position).length() <= 2.4:
                 self.flip_switch()
+            term_pos = self.level.world_center(self.level.terminal_cell, 1.0)
+            if not self.terminal_hacked and (term_pos - self.player.position).length() <= 2.4:
+                self.hack_terminal()
 
         if "distract" in actions.pressed and self.outcome == "active":
             self.deploy_decoy()
@@ -480,6 +725,8 @@ class VaultSim:
             self.activate_scan()
         if "cloak" in actions.pressed and self.outcome == "active":
             self.activate_cloak()
+        if "emp" in actions.pressed and self.outcome == "active":
+            self.launch_emp()
 
     def _complete_escape(self) -> None:
         if self.outcome != "active":
@@ -511,6 +758,13 @@ class VaultSim:
 
         for sentinel in self.sentinels:
             sentinel.replan_timer = max(0.0, sentinel.replan_timer - dt)
+            if sentinel.stun_timer > 0.0:
+                sentinel.stun_timer = max(0.0, sentinel.stun_timer - dt)
+                sentinel.suspicion = 0.0
+                sentinel.alertness = 0.0
+                sentinel.state = "patrol"
+                continue
+
             detected, urgency = self._sentinel_detects_player(sentinel, sprinting)
 
             if detected:
@@ -591,6 +845,7 @@ class VaultSim:
         self.scan_timer = max(0.0, self.scan_timer - dt)
         self.cloak_cooldown = max(0.0, self.cloak_cooldown - dt)
         self.cloak_timer = max(0.0, self.cloak_timer - dt)
+        self.emp_cooldown = max(0.0, self.emp_cooldown - dt)
         self.alarm_cooldown = max(0.0, self.alarm_cooldown - dt)
         if self.decoy_timer > 0.0:
             self.decoy_timer = max(0.0, self.decoy_timer - dt)
@@ -598,9 +853,11 @@ class VaultSim:
                 self.decoy_position = None
 
         sprinting = "sprint" in actions.held
-        self._update_player(dt, actions, sprinting)
+        self._update_platform_and_player(dt, actions, sprinting)
+        self._update_emp_and_smoke(dt)
         self._update_triggers_and_actions(actions)
         if self.outcome == "active":
+            self._update_cameras(dt)
             self._update_sentinels(dt, sprinting)
 
     def snapshot(self) -> dict[str, object]:
@@ -620,6 +877,10 @@ class VaultSim:
             "integrity": self.integrity,
             "max_integrity": self.max_integrity,
             "gate_open": self.gate_open,
+            "terminal_hacked": self.terminal_hacked,
+            "secret_opened": self.level.secret_opened,
+            "crouching": self.crouching,
+            "on_platform": self.on_platform,
             "alert_level": round(self.alert_level, 3),
             "max_suspicion": round(self.max_suspicion, 3),
             "times_spotted": self.times_spotted,
@@ -640,13 +901,31 @@ class VaultSim:
             "scan_active": self.scan_timer > 0.0,
             "cloak_cooldown": round(self.cloak_cooldown, 3),
             "cloak_active": self.cloak_timer > 0.0,
+            "emp_cooldown": round(self.emp_cooldown, 3),
+            "emp_active": self.emp_orb is not None,
+            "smoke_active": self.smoke_cloud is not None,
             "active_lasers": list(self.active_lasers()),
             "distance_moved": round(self.distance_moved, 4),
+            "platform_pos": [
+                round(self.platform_position.x, 4),
+                round(self.platform_position.y, 4),
+                round(self.platform_position.z, 4),
+            ],
+            "cameras": [
+                {
+                    "name": c.spec.name,
+                    "yaw": round(c.yaw, 4),
+                    "suspicion": round(c.suspicion, 3),
+                    "disabled": c.disabled_timer > 0.0,
+                }
+                for c in self.cameras
+            ],
             "sentinels": [
                 {
                     "name": s.name,
                     "state": s.state,
                     "suspicion": round(s.suspicion, 3),
+                    "stunned": s.stun_timer > 0.0,
                     "yaw": round(s.yaw, 4),
                     "pos": [
                         round(s.position.x, 4),
@@ -672,6 +951,7 @@ class VaultSim:
                     "state": s.state,
                     "patrol_index": s.patrol_index,
                     "waypoint_index": s.agent.follower.index,
+                    "stun_timer": round(s.stun_timer, 4),
                     "goal": None if s.agent.goal is None else list(s.agent.goal),
                     "path": [
                         [round(pt.x, 4), round(pt.y, 4), round(pt.z, 4)]
@@ -686,6 +966,11 @@ class VaultSim:
                     round(self.player.velocity.y, 6),
                     round(self.player.velocity.z, 6),
                 ],
+                "platform": [
+                    round(self.platform_velocity.x, 6),
+                    round(self.platform_velocity.y, 6),
+                    round(self.platform_velocity.z, 6),
+                ],
                 "sentinels": [
                     [
                         round(s.agent.body.velocity.x, 6),
@@ -698,13 +983,10 @@ class VaultSim:
             "cooldowns": {
                 "damage": round(self.damage_cooldown, 6),
                 "decoy": round(self.decoy_cooldown, 6),
-                "decoy_timer": round(self.decoy_timer, 6),
                 "scan": round(self.scan_cooldown, 6),
-                "scan_timer": round(self.scan_timer, 6),
                 "cloak": round(self.cloak_cooldown, 6),
-                "cloak_timer": round(self.cloak_timer, 6),
+                "emp": round(self.emp_cooldown, 6),
                 "alarm": round(self.alarm_cooldown, 6),
-                "sentinel_alerts": [round(s.alert_timer, 6) for s in self.sentinels],
-                "sentinel_replans": [round(s.replan_timer, 6) for s in self.sentinels],
+                "smoke": round(self.smoke_cloud.timer, 6) if self.smoke_cloud is not None else 0.0,
             },
         }

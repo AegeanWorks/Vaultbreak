@@ -4,12 +4,12 @@
     "drawn": 18,
     "enabled": true
   },
-  "hash": "64eca04ec1fad117ee48e5dc91dc1f20",
+  "hash": "a3dac263252b47dc5c40ef991c0e7110",
   "image": {
     "height": 540,
     "path": "C:/Users/Yunus-Emre/Desktop/portable_agent_kit/projects/vaultbreak/evidence/vaultbreak-gameplay.png",
-    "png_sha256": "f6f0180004e3ba249e9214913f909e493b38030cec66bd95e00d3c94841f0bd5",
-    "rgba_sha256": "e921c370886fcfc98a50ae028887f296644aa8d326ac2c29c238b5691b8b71bd",
+    "png_sha256": "50303d87f4ebc609ae703749527986627455e1b5e57b0a55120c848a7edf4c4f",
+    "rgba_sha256": "90a3542a086a3e13dc1251f7eec258db7c01552880ffb3629edb75315f461770",
     "width": 960
   },
   "scene": {
@@ -34,7 +34,7 @@
     "culling": {
       "enabled": true
     },
-    "node_count": 62,
+    "node_count": 74,
     "nodes": [
       {
         "bbox": null,
@@ -410,6 +410,53 @@
       {
         "bbox": [
           0.0,
+          263.74,
+          0.0,
+          341.45
+        ],
+        "components": [],
+        "id": "moving_platform",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.38,
+            0.72,
+            0.92
+          ],
+          "emissive": [
+            0.1,
+            0.28,
+            0.45
+          ],
+          "metallic": 0.65,
+          "roughness": 0.28,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "moving_platform",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -367.39,
+          297.02
+        ],
+        "tags": [
+          "platform",
+          "world"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          18.458,
+          0.12,
+          15.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
           67.18,
           87.22,
           222.95
@@ -633,6 +680,100 @@
           27.0,
           1.265,
           17.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          181.37,
+          0.0,
+          318.24
+        ],
+        "components": [],
+        "id": "security_terminal",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.2,
+            0.25,
+            0.34
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.55,
+          "roughness": 0.35,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "security_terminal",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -1491.72,
+          308.31
+        ],
+        "tags": [
+          "interactive",
+          "terminal"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          7.0,
+          0.0,
+          15.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          190.5,
+          0.0,
+          218.15
+        ],
+        "components": [],
+        "id": "terminal_screen",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.2,
+            0.9,
+            0.95
+          ],
+          "emissive": [
+            0.18,
+            0.72,
+            0.8
+          ],
+          "metallic": 0.0,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "terminal_screen",
+        "parent": "security_terminal",
+        "parent_id": "security_terminal",
+        "screen": [
+          -1734.01,
+          204.3
+        ],
+        "tags": [
+          "interactive",
+          "terminal"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          7.0,
+          1.08,
+          15.26
         ]
       },
       {
@@ -1023,6 +1164,194 @@
       {
         "bbox": [
           0.0,
+          87.03,
+          0.0,
+          104.42
+        ],
+        "components": [],
+        "id": "sec_camera_0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.28,
+            0.32,
+            0.42
+          ],
+          "emissive": [
+            0.18,
+            0.05,
+            0.14
+          ],
+          "metallic": 0.7,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -359.89,
+          96.42
+        ],
+        "tags": [
+          "camera",
+          "hazard"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          11.0,
+          2.55,
+          10.05
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          212.97,
+          0.0,
+          415.3
+        ],
+        "components": [],
+        "id": "sec_camera_0_cone",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.85,
+            0.3,
+            0.72
+          ],
+          "emissive": [
+            0.32,
+            0.08,
+            0.24
+          ],
+          "metallic": 0.0,
+          "roughness": 0.75,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_0_cone",
+        "parent": "sec_camera_0",
+        "parent_id": "sec_camera_0",
+        "screen": [
+          -304.04,
+          229.74
+        ],
+        "tags": [
+          "fx",
+          "vision_cone"
+        ],
+        "triangles": 6,
+        "visible": true,
+        "world": [
+          11.0,
+          -0.015,
+          10.05
+        ]
+      },
+      {
+        "bbox": [
+          139.09,
+          87.02,
+          182.68,
+          104.37
+        ],
+        "components": [],
+        "id": "sec_camera_1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.28,
+            0.32,
+            0.42
+          ],
+          "emissive": [
+            0.18,
+            0.05,
+            0.14
+          ],
+          "metallic": 0.7,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          165.04,
+          96.42
+        ],
+        "tags": [
+          "camera",
+          "hazard"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          21.0,
+          2.55,
+          10.05
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          216.96,
+          364.24,
+          393.72
+        ],
+        "components": [],
+        "id": "sec_camera_1_cone",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.85,
+            0.3,
+            0.72
+          ],
+          "emissive": [
+            0.32,
+            0.08,
+            0.24
+          ],
+          "metallic": 0.0,
+          "roughness": 0.75,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_1_cone",
+        "parent": "sec_camera_1",
+        "parent_id": "sec_camera_1",
+        "screen": [
+          185.98,
+          229.74
+        ],
+        "tags": [
+          "fx",
+          "vision_cone"
+        ],
+        "triangles": 6,
+        "visible": true,
+        "world": [
+          21.0,
+          -0.015,
+          10.05
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
           206.25,
           0.0,
           231.1
@@ -1065,6 +1394,201 @@
           3.0,
           0.35,
           11.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          171.34,
+          0.0,
+          182.85
+        ],
+        "components": [],
+        "id": "emp_orb",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.92,
+            1.0
+          ],
+          "emissive": [
+            0.45,
+            0.95,
+            1.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.15,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "emp_orb",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -179.23,
+          177.05
+        ],
+        "tags": [
+          "emp",
+          "fx"
+        ],
+        "triangles": 280,
+        "visible": false,
+        "world": [
+          0.0,
+          0.5,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          132.54,
+          0.0,
+          200.38
+        ],
+        "components": [],
+        "id": "emp_smoke_0",
+        "layer": "default",
+        "name": "emp_smoke_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -182.66,
+          167.06
+        ],
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          0.0,
+          0.9,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          136.25,
+          0.0,
+          204.69
+        ],
+        "components": [],
+        "id": "emp_smoke_1",
+        "layer": "default",
+        "name": "emp_smoke_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -161.33,
+          171.08
+        ],
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          1.15,
+          0.75,
+          0.25
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          129.1,
+          0.0,
+          199.8
+        ],
+        "components": [],
+        "id": "emp_smoke_2",
+        "layer": "default",
+        "name": "emp_smoke_2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -236.69,
+          165.09
+        ],
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          -1.05,
+          1.0,
+          0.75
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          134.75,
+          0.0,
+          198.93
+        ],
+        "components": [],
+        "id": "emp_smoke_3",
+        "layer": "default",
+        "name": "emp_smoke_3",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -141.36,
+          167.37
+        ],
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          0.25,
+          0.85,
+          -1.1
         ]
       },
       {
@@ -2551,11 +3075,11 @@
       959,
       539
     ],
-    "content_pixels": 314396,
-    "content_ratio": 0.6065,
+    "content_pixels": 313170,
+    "content_ratio": 0.6041,
     "dominant_colors": [
       {
-        "pixels": 130810,
+        "pixels": 131465,
         "rgb": [
           8,
           8,
@@ -2563,7 +3087,7 @@
         ]
       },
       {
-        "pixels": 87899,
+        "pixels": 86181,
         "rgb": [
           8,
           24,
@@ -2571,7 +3095,7 @@
         ]
       },
       {
-        "pixels": 48287,
+        "pixels": 48103,
         "rgb": [
           8,
           24,
@@ -2579,7 +3103,7 @@
         ]
       },
       {
-        "pixels": 33609,
+        "pixels": 33127,
         "rgb": [
           8,
           8,
@@ -2587,7 +3111,7 @@
         ]
       },
       {
-        "pixels": 27588,
+        "pixels": 29282,
         "rgb": [
           8,
           24,
@@ -2608,19 +3132,19 @@
       ],
       [
         31.77,
-        31.62,
-        23.41,
-        34.71,
+        35.43,
+        25.26,
+        33.76,
         40.65,
         9.41,
-        47.06,
-        27.69
+        46.84,
+        27.39
       ],
       [
-        38.01,
-        34.75,
-        32.61,
-        58.48,
+        37.84,
+        36.8,
+        28.68,
+        62.15,
         62.35,
         8.69,
         43.83,
@@ -2629,11 +3153,11 @@
       [
         23.23,
         35.19,
-        30.97,
-        72.2,
-        102.69,
-        18.84,
-        34.32,
+        31.47,
+        71.82,
+        102.44,
+        19.78,
+        34.17,
         33.99
       ],
       [
@@ -2657,31 +3181,31 @@
         18.88
       ],
       [
-        43.24,
+        44.69,
         31.54,
         24.27,
         44.05,
-        53.81,
-        40.1,
-        30.57,
-        21.49
+        53.89,
+        40.55,
+        30.76,
+        21.01
       ],
       [
         38.76,
         40.47,
         33.63,
         31.96,
-        17.66,
-        18.36,
+        17.48,
+        18.77,
         31.1,
         15.18
       ]
     ],
-    "mean_luma": 34.87,
+    "mean_luma": 35.01,
     "mean_rgb": [
-      24.71,
-      35.76,
-      56.05
+      24.84,
+      35.9,
+      56.08
     ]
   },
   "ui": {
@@ -2695,7 +3219,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "F1 OUTER TREASURY - STANDARD",
+        "text": "F1 OUTER TREASURY - STANDARD (STAND)",
         "x": 24,
         "y": 98
       },
@@ -2707,7 +3231,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "RELICS 0/3  GOLD 0/3  HP 3/3",
+        "text": "RELICS 0/3  GOLD 0/3  HP 3/3  TERM LOCKED",
         "x": 24,
         "y": 116
       },
@@ -2743,7 +3267,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "DECOY 5.2S   SCAN 5.0S",
+        "text": "DECOY 5.2S   SCAN 5.0S   CLOAK 3.1S",
         "x": 24,
         "y": 170
       },
@@ -2755,7 +3279,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "CLOAK ACTIVE 3.1S   NEXT FLOOR (4)",
+        "text": "EMP (5)   CROUCH (Q)   CAM (6)   FLOOR (4)",
         "x": 24,
         "y": 188
       },
@@ -2791,7 +3315,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "GRAB 3 RELICS. FLIP SWITCH (F) TO UNLOCK SANCTUM AND DISABLE",
+        "text": "GRAB 3 RELICS. FLIP SWITCH (F) FOR SANCTUM. HACK TERMINAL (F)",
         "x": 560,
         "y": 462
       },
@@ -2803,7 +3327,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "LASERS.",
+        "text": "TO BREACH.",
         "x": 560,
         "y": 469
       },
@@ -2827,8 +3351,8 @@
           1.0
         ],
         "scale": 1,
-        "text": "SCANNER: 0 RELIC PART - 4 SENTINEL - 0 LASER",
-        "x": 348.5,
+        "text": "SCANNER: 0 RELIC - 4 SENTINEL - 0 LASER - 1 CAM",
+        "x": 339.5,
         "y": 232
       },
       {
@@ -2923,7 +3447,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "DRAW 17 TRI 2002",
+        "text": "DRAW 19 TRI 2032",
         "x": 734,
         "y": 92
       },
@@ -2935,7 +3459,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "SHADOW 40 PASS",
+        "text": "SHADOW 47 PASS",
         "x": 734,
         "y": 110
       },
@@ -3019,7 +3543,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "CULL 20 OFFSCREEN",
+        "text": "CULL 25 OFFSCREEN",
         "x": 734,
         "y": 236
       },

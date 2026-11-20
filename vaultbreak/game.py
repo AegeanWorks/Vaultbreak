@@ -1,4 +1,4 @@
-"""VaultBreak v2 GameModule adapter connecting VaultSim to Keystone Engine."""
+"""VaultBreak v3 GameModule adapter connecting VaultSim to Keystone Engine."""
 
 from __future__ import annotations
 
@@ -58,10 +58,16 @@ from vaultbreak.ui import draw_vault_hud
 
 REPLAY_DIR = Path(__file__).resolve().parents[1] / "evidence" / "replays"
 _DIFFICULTY_ORDER = ("novice", "standard", "phantom")
+_SMOKE_OFFSETS = (
+    Vec3(0.0, 0.9, 0.0),
+    Vec3(1.15, 0.75, 0.25),
+    Vec3(-1.05, 1.0, 0.75),
+    Vec3(0.25, 0.85, -1.1),
+)
 
 
 class VaultBreakGame:
-    """Keystone GameModule for VaultBreak, the 3D stealth relic heist testbed."""
+    """Keystone GameModule for VaultBreak, the 4-floor 3D stealth heist testbed."""
 
     name = "vaultbreak"
 
@@ -117,6 +123,8 @@ class VaultBreakGame:
         self.last_crosshair_hit: SceneHit | None = None
         self.last_scan_overlaps: tuple[SceneOverlap, ...] = ()
         self.show_minimap = True
+        self.tactical_cam = False
+        self.animation_events_fired = 0
         self._profile_recorded = False
 
         self._relic_holders: list[Node] = []
@@ -124,10 +132,16 @@ class VaultBreakGame:
         self._laser_beam_nodes: list[Node] = []
         self._sentinel_roots: list[Node] = []
         self._sentinel_cones: list[Node] = []
+        self._camera_heads: list[Node] = []
+        self._camera_cones: list[Node] = []
         self._banner_tip_node: Node | None = None
         self._skinned_banner_node: Node | None = None
         self._gate_node: Node | None = None
         self._switch_lever_node: Node | None = None
+        self._terminal_screen_node: Node | None = None
+        self._platform_node: Node | None = None
+        self._emp_orb_node: Node | None = None
+        self._smoke_nodes: list[Node] = []
         self._decoy_node: Node | None = None
         self._scanner_tip_node: Node | None = None
 
@@ -175,6 +189,11 @@ class VaultBreakGame:
             color=Vec3(0.98, 0.22, 0.20),
             emissive=Vec3(0.65, 0.12, 0.10),
             roughness=0.5,
+        )
+        self._mat_cam_cone = Material(
+            color=Vec3(0.85, 0.30, 0.72),
+            emissive=Vec3(0.32, 0.08, 0.24),
+            roughness=0.75,
         )
         self._lantern_index: int = -1
         self._gate_anim_elapsed: float = 0.0
@@ -237,15 +256,22 @@ class VaultBreakGame:
         return system
 
     def bind_input(self, mapping: InputMap) -> None:
-        """Bind VaultBreak gameplay controls on top of Keystone defaults."""
+        """Bind VaultBreak gameplay and tactical-context controls within Keystone GL keys."""
         mapping.bind("jump", "space")
         mapping.bind("interact", "f")
+        mapping.bind("crouch", "q")
         mapping.bind("distract", "1")
         mapping.bind("scan", "2")
         mapping.bind("cloak", "3")
         mapping.bind("next_floor", "4")
+        mapping.bind("emp", "5")
+        mapping.bind("tactical_cam", "6")
         mapping.bind("restart", "r")
         mapping.bind("skip_intro", "j")
+
+        # Register secondary tactical camera input context without leaving gameplay context.
+        mapping.bind("tactical_cam", "6", context="tactical")
+        mapping.bind("restart", "r", context="tactical")
 
     def actions(self) -> dict[str, object]:
         """Declare axes and buttons supported by VaultBreak."""
@@ -255,10 +281,13 @@ class VaultBreakGame:
                 "sprint",
                 "jump",
                 "interact",
+                "crouch",
                 "distract",
                 "scan",
                 "cloak",
                 "next_floor",
+                "emp",
+                "tactical_cam",
                 "restart",
                 "skip_intro",
             ],
@@ -270,6 +299,7 @@ class VaultBreakGame:
             MenuItem("RESTART HEIST", "restart_heist", self.reset),
             MenuItem("NEXT FLOOR", "next_floor", self._next_floor),
             MenuItem("CYCLE DIFFICULTY", "cycle_difficulty", self._cycle_difficulty),
+            MenuItem("TACTICAL CAM", "toggle_tactical_cam", self._toggle_tactical_cam),
             MenuItem("SKIP INTRO", "skip_intro_flyover", self._skip_intro),
             MenuItem("TOGGLE MINIMAP", "toggle_minimap", self._toggle_minimap),
             MenuItem("TOGGLE MUSIC", "toggle_music", self._toggle_music),
@@ -285,6 +315,10 @@ class VaultBreakGame:
     def _toggle_music(self) -> None:
         self.audio.music_enabled = not self.audio.music_enabled
 
+    def _toggle_tactical_cam(self) -> None:
+        self.tactical_cam = not self.tactical_cam
+        self._sync_camera_and_rig()
+
     def _next_floor(self) -> None:
         self.floor = 1 if self.floor >= MAX_FLOOR else self.floor + 1
         self.reset()
@@ -295,7 +329,7 @@ class VaultBreakGame:
         self.reset()
 
     def reset(self) -> None:
-        """Reset heist simulation, scene, animations, particles, and intro path."""
+        """Reset heist simulation, repopulate active Scene in-place, and reset helpers."""
         self.sim = VaultSim(seed=self.seed, floor=self.floor, difficulty=self.difficulty)
         self.animations = build_world_animator()
         self.particles = self._build_particles()
@@ -311,10 +345,13 @@ class VaultBreakGame:
         )
         self.last_crosshair_hit = None
         self.last_scan_overlaps = ()
+        self.tactical_cam = False
+        self.animation_events_fired = 0
         self._profile_recorded = False
         self._gate_anim_elapsed = 0.0
         if self.scene is not None:
-            self.build_scene()
+            # Mutate the Engine-held Scene in-place so live resets & floor changes render immediately.
+            self._populate_scene(self.scene)
 
     def _find_guardian_position(self) -> Vec3:
         level = self.sim.level
@@ -326,11 +363,19 @@ class VaultBreakGame:
         return level.world_center(level.player_spawn, 0.0) + Vec3(0.65, 0.0, -0.65)
 
     def build_scene(self) -> Scene:
-        """Construct the full PBR/Shadow/Bloom/Sprite/Skinned VaultBreak scene."""
+        """Construct (or return and populate) the PBR/Shadow/Bloom/Sprite/Skinned Scene."""
+        if self.scene is None:
+            self.scene = Scene()
+        return self._populate_scene(self.scene)
+
+    def _populate_scene(self, scene: Scene) -> Scene:
+        """Populate ``scene`` in-place so ``Engine`` sees updates across floor resets."""
+        for child in list(scene.root.children):
+            scene.root.remove_child(child)
+
         level = self.sim.level
         kit = register_shared_assets(self.assets, level)
 
-        scene = Scene()
         scene.ambient = Vec3(0.32, 0.35, 0.42)
         scene.background = Vec3(0.05, 0.07, 0.11)
         scene.sky = Vec3(0.06, 0.09, 0.16)
@@ -417,7 +462,7 @@ class VaultBreakGame:
                 )
             )
 
-        # 3. Steppable dais.
+        # 3. Steppable dais + Moving Shuttle Platform.
         dais_mesh = cube(1.0)
         dais_mat = Material(color=Vec3(0.42, 0.45, 0.52), roughness=0.55, metallic=0.2)
         scene.add(
@@ -437,8 +482,23 @@ class VaultBreakGame:
                 tags={"world", "dais"},
             )
         )
+        self._platform_node = scene.add(
+            Node(
+                "moving_platform",
+                id="moving_platform",
+                transform=Transform(position=self.sim.platform_position),
+                mesh=kit["platform_mesh"],
+                material=Material(
+                    color=Vec3(0.38, 0.72, 0.92),
+                    emissive=Vec3(0.10, 0.28, 0.45),
+                    metallic=0.65,
+                    roughness=0.28,
+                ),
+                tags={"world", "platform"},
+            )
+        )
 
-        # 4. Security Gate + Skinned Sanctum Banner.
+        # 4. Security Gate + Skinned Sanctum Banner flanking the archway pillar.
         gate_mesh = cube(1.0)
         gate_mat = Material(
             color=Vec3(0.75, 0.20, 0.22),
@@ -486,7 +546,7 @@ class VaultBreakGame:
             parent=banner_root,
         )
 
-        # 5. Security Switch console.
+        # 5. Security Switch & Hackable Terminal consoles on interactive layer.
         switch_pos = level.world_center(level.switch_cell, 0.0)
         switch_base = scene.add(
             Node(
@@ -513,7 +573,30 @@ class VaultBreakGame:
             parent=switch_base,
         )
 
-        # 6. Alarm pad, Extraction pad, and Cycling Laser Barriers.
+        term_pos = level.world_center(level.terminal_cell, 0.0)
+        term_base = scene.add(
+            Node(
+                "security_terminal",
+                id="security_terminal",
+                transform=Transform(position=term_pos),
+                mesh=kit["terminal_mesh"],
+                material=Material(color=Vec3(0.20, 0.25, 0.34), metallic=0.55, roughness=0.35),
+                tags={"interactive", "terminal"},
+                layer="interactive",
+            )
+        )
+        self._terminal_screen_node = Node(
+            "terminal_screen",
+            id="terminal_screen",
+            transform=Transform(position=Vec3(0.0, 1.08, 0.26), scale=Vec3(0.46, 0.24, 0.08)),
+            mesh=cube(1.0),
+            material=self._mat_switch_locked,
+            tags={"interactive", "terminal"},
+            layer="interactive",
+            parent=term_base,
+        )
+
+        # 6. Alarm pad, Extraction pad, Cycling Laser Barriers, and Sweeping Security Cameras.
         alarm_pos = level.world_center(level.alarm_cell, 0.03)
         scene.add(
             Node(
@@ -601,7 +684,42 @@ class VaultBreakGame:
             )
             self._laser_beam_nodes.append(beam_node)
 
-        # 7. Decoy marker.
+        self._camera_heads.clear()
+        self._camera_cones.clear()
+        cam_mat = Material(
+            color=Vec3(0.28, 0.32, 0.42),
+            emissive=Vec3(0.18, 0.05, 0.14),
+            metallic=0.7,
+            roughness=0.25,
+        )
+        for idx, cam in enumerate(self.sim.cameras):
+            cpos = self.sim.camera_world_position(cam)
+            cam_head = scene.add(
+                Node(
+                    f"sec_camera_{idx}",
+                    id=f"sec_camera_{idx}",
+                    transform=Transform(
+                        position=cpos,
+                        rotation=Quat.from_axis_angle(Vec3.UP, -cam.yaw),
+                    ),
+                    mesh=kit["camera_mesh"],
+                    material=cam_mat,
+                    tags={"hazard", "camera"},
+                )
+            )
+            cam_cone = Node(
+                f"sec_camera_{idx}_cone",
+                id=f"sec_camera_{idx}_cone",
+                transform=Transform(position=Vec3(0.0, -cpos.y - 0.015, 0.0)),
+                mesh=kit["cone_mesh"],
+                material=self._mat_cam_cone,
+                tags={"fx", "vision_cone"},
+                parent=cam_head,
+            )
+            self._camera_heads.append(cam_head)
+            self._camera_cones.append(cam_cone)
+
+        # 7. Decoy, EMP orb, and Smoke cloud sprites.
         self._decoy_node = scene.add(
             Node(
                 "decoy_beacon",
@@ -617,6 +735,34 @@ class VaultBreakGame:
                 tags={"fx", "decoy"},
             )
         )
+        self._emp_orb_node = scene.add(
+            Node(
+                "emp_orb",
+                id="emp_orb",
+                transform=Transform(position=Vec3(0.0, 0.5, 0.0), scale=Vec3(0.44, 0.44, 0.44)),
+                mesh=sphere(radius=0.5, rings=10, segments=14),
+                material=Material(
+                    color=Vec3(0.25, 0.92, 1.0),
+                    emissive=Vec3(0.45, 0.95, 1.0),
+                    roughness=0.15,
+                ),
+                visible=False,
+                tags={"fx", "emp"},
+            )
+        )
+        self._smoke_nodes.clear()
+        for idx, offset in enumerate(_SMOKE_OFFSETS):
+            snode = scene.add(
+                Node(
+                    f"emp_smoke_{idx}",
+                    id=f"emp_smoke_{idx}",
+                    transform=Transform(position=offset),
+                    sprite=Sprite(size=1.35, color=Vec3(0.36, 0.82, 0.96), alpha=0.65),
+                    visible=False,
+                    tags={"fx", "smoke"},
+                )
+            )
+            self._smoke_nodes.append(snode)
 
         # 8. Relics with distinct shapes + Point Sprites + Bonus Gold Stashes.
         relic_prefab = build_relic_prefab(
@@ -811,7 +957,6 @@ class VaultBreakGame:
         )
         self.camera_rig.attach_to(scene)
 
-        self.scene = scene
         self.lifecycle = ComponentRuntime(scene)
         self.lifecycle.start()
         self._sync_camera_and_rig()
@@ -830,6 +975,15 @@ class VaultBreakGame:
             self.scene.camera.yaw = target.yaw
             self.scene.camera.pitch = target.pitch
             self.scene.camera.fov_y = target.fov_y
+            if self.camera_rig is not None:
+                self.camera_rig.root.visible = True
+        elif self.tactical_cam:
+            self.scene.camera.position = Vec3(16.0, 22.5, 13.5)
+            self.scene.camera.yaw = 0.0
+            self.scene.camera.pitch = -1.42
+            self.scene.camera.fov_y = 65.0
+            if self.camera_rig is not None:
+                self.camera_rig.root.visible = False
         else:
             self.base_camera.position = self.sim.eye_position()
             self.base_camera.yaw = self.sim.player_yaw
@@ -839,6 +993,8 @@ class VaultBreakGame:
             self.scene.camera.yaw = shaken.yaw
             self.scene.camera.pitch = shaken.pitch
             self.scene.camera.fov_y = shaken.fov_y
+            if self.camera_rig is not None:
+                self.camera_rig.root.visible = True
         if 0 <= self._lantern_index < len(self.scene.point_lights):
             self.scene.point_lights[self._lantern_index] = replace(
                 self.scene.point_lights[self._lantern_index],
@@ -862,6 +1018,16 @@ class VaultBreakGame:
                 self.animations.loop = False
                 self.animations.play("gate_opening")
                 self.camera_shaker.add(0.25)
+            elif event == "terminal_hacked":
+                breach_pos = self.sim.level.world_center(self.sim.level.secret_wall_cell, 1.2)
+                self.particles.burst("sparkle", 22, origin=breach_pos)
+                self.camera_shaker.add(0.2)
+                if self.scene is not None:
+                    new_mesh = self.sim.level.tilemap.mesh()
+                    self.assets.register("mesh.vault_tilemap", new_mesh, replace=True)
+                    lvl_node = self.scene.find_by_id("vault_level")
+                    if lvl_node is not None:
+                        lvl_node.mesh = new_mesh
             elif event == "alarm_triggered":
                 self.particles.burst(
                     "alarm",
@@ -871,12 +1037,15 @@ class VaultBreakGame:
                 self.camera_shaker.add(0.35)
             elif event == "decoy_deployed" and self.sim.decoy_position is not None:
                 self.particles.burst("decoy", 14, origin=self.sim.decoy_position)
+            elif event == "emp_detonated" and self.sim.smoke_cloud is not None:
+                self.particles.burst("decoy", 24, origin=self.sim.smoke_cloud.center)
+                self.camera_shaker.add(0.22)
             elif event == "scan_pulse":
                 self.particles.burst("decoy", 12, origin=self.sim.eye_position())
                 if self.scene is not None:
                     self.last_scan_overlaps = overlap_scene(
                         self.scene,
-                        Sphere(self.scene.camera.position, 10.5),
+                        Sphere(self.sim.eye_position(), 10.5),
                     )
             elif event in ("player_hit", "laser_hit"):
                 self.camera_shaker.add(0.65)
@@ -898,6 +1067,9 @@ class VaultBreakGame:
         laser_states = self.sim.active_lasers()
         for idx, beam in enumerate(self._laser_beam_nodes):
             beam.visible = laser_states[idx]
+
+        if self._platform_node is not None:
+            self._platform_node.transform = Transform(position=self.sim.platform_position)
 
         gate_node = self._gate_node or self.scene.find_by_id("security_gate")
         if gate_node is not None:
@@ -924,6 +1096,27 @@ class VaultBreakGame:
             self._switch_lever_node.material = (
                 self._mat_switch_open if self.sim.gate_open else self._mat_switch_locked
             )
+        if self._terminal_screen_node is not None:
+            self._terminal_screen_node.material = (
+                self._mat_switch_open if self.sim.terminal_hacked else self._mat_switch_locked
+            )
+
+        for idx, cam in enumerate(self.sim.cameras):
+            if idx < len(self._camera_heads):
+                cpos = self.sim.camera_world_position(cam)
+                self._camera_heads[idx].transform = Transform(
+                    position=cpos,
+                    rotation=Quat.from_axis_angle(Vec3.UP, -cam.yaw),
+                )
+            if idx < len(self._camera_cones):
+                ccone = self._camera_cones[idx]
+                ccone.visible = cam.disabled_timer <= 0.0
+                if cam.suspicion >= 0.7:
+                    ccone.material = self._mat_cone_chase
+                elif cam.suspicion >= 0.25:
+                    ccone.material = self._mat_cone_alert
+                else:
+                    ccone.material = self._mat_cam_cone
 
         if self._decoy_node is not None:
             if self.sim.decoy_position is not None:
@@ -935,6 +1128,24 @@ class VaultBreakGame:
             else:
                 self._decoy_node.visible = False
 
+        if self._emp_orb_node is not None:
+            if self.sim.emp_orb is not None:
+                self._emp_orb_node.visible = True
+                self._emp_orb_node.transform = Transform(
+                    position=self.sim.emp_orb.position,
+                    scale=self._emp_orb_node.transform.scale,
+                )
+            else:
+                self._emp_orb_node.visible = False
+
+        smoke = self.sim.smoke_cloud
+        for idx, snode in enumerate(self._smoke_nodes):
+            if smoke is None:
+                snode.visible = False
+            else:
+                snode.visible = True
+                snode.transform = Transform(position=smoke.center + _SMOKE_OFFSETS[idx])
+
         for idx, sentinel in enumerate(self.sim.sentinels):
             if idx < len(self._sentinel_roots):
                 root = self._sentinel_roots[idx]
@@ -944,6 +1155,7 @@ class VaultBreakGame:
                 )
             if idx < len(self._sentinel_cones):
                 cone_node = self._sentinel_cones[idx]
+                cone_node.visible = sentinel.stun_timer <= 0.0
                 if sentinel.state == "chase":
                     cone_node.material = self._mat_cone_chase
                 elif sentinel.state == "alert":
@@ -957,6 +1169,9 @@ class VaultBreakGame:
                 machine.set_parameter("speed", speed_mag)
                 machine.set_parameter("alertness", sentinel.alertness)
                 pose = machine.advance(dt)
+                for anim_event in machine.take_events():
+                    self.animation_events_fired += 1
+                    self.audio.play_event(anim_event)
                 remapped = {
                     f"sentinel_{idx}_ring"
                     if key == "sentinel_ring"
@@ -985,6 +1200,11 @@ class VaultBreakGame:
             dx, dy, dz = sw.x - origin.x, sw.y - origin.y, sw.z - origin.z
             if dx * dx + dy * dy + dz * dz <= limit_sq:
                 return True
+        if not self.sim.terminal_hacked:
+            tp = level.world_center(level.terminal_cell, 0.9)
+            dx, dy, dz = tp.x - origin.x, tp.y - origin.y, tp.z - origin.z
+            if dx * dx + dy * dy + dz * dz <= limit_sq:
+                return True
         for idx, collected in enumerate(self.sim.relics):
             if collected:
                 continue
@@ -995,7 +1215,12 @@ class VaultBreakGame:
         return False
 
     def _update_picking(self, actions: ActionState) -> None:
-        if self.scene is None or self.intro_active or self.sim.outcome != "active":
+        if (
+            self.scene is None
+            or self.intro_active
+            or self.tactical_cam
+            or self.sim.outcome != "active"
+        ):
             self.last_crosshair_hit = None
             return
         self._sync_camera_and_rig()
@@ -1010,7 +1235,7 @@ class VaultBreakGame:
             max_distance=3.8,
         )
         if hit is not None and not self.sim._has_line_of_sight(
-            cam.position, hit.point, max_range=3.8
+            cam.position, hit.point, max_range=3.8, respect_smoke=False
         ):
             hit = None
         self.last_crosshair_hit = hit
@@ -1018,6 +1243,8 @@ class VaultBreakGame:
             name = hit.node_name
             if name in ("security_switch", "switch_indicator"):
                 self.sim.flip_switch()
+            elif name in ("security_terminal", "terminal_screen"):
+                self.sim.hack_terminal()
             elif name.startswith("relic_"):
                 for idx in range(len(self.sim.relics)):
                     if f"relic_inst_{idx}" in hit.node_id or name == f"relic_{idx}":
@@ -1026,11 +1253,13 @@ class VaultBreakGame:
 
     def _crosshair_label(self) -> str | None:
         hit = self.last_crosshair_hit
-        if hit is None or self.intro_active or self.sim.outcome != "active":
+        if hit is None or self.intro_active or self.tactical_cam or self.sim.outcome != "active":
             return None
         name = hit.node_name
         if name in ("security_switch", "switch_indicator") and not self.sim.gate_open:
             return "(F) FLIP SECURITY SWITCH"
+        if name in ("security_terminal", "terminal_screen") and not self.sim.terminal_hacked:
+            return "(F) HACK TERMINAL"
         if "relic" in name:
             return "(F) CLAIM RELIC"
         return None
@@ -1041,7 +1270,8 @@ class VaultBreakGame:
         relics = sum(1 for item in self.last_scan_overlaps if "relic" in item.node_name)
         sentinels = sum(1 for item in self.last_scan_overlaps if "sentinel" in item.node_name)
         lasers = sum(1 for item in self.last_scan_overlaps if "laser_beam" in item.node_name)
-        return f"SCANNER: {relics} RELIC PART - {sentinels} SENTINEL - {lasers} LASER"
+        cameras = sum(1 for item in self.last_scan_overlaps if "sec_camera" in item.node_name)
+        return f"SCANNER: {relics} RELIC - {sentinels} SENTINEL - {lasers} LASER - {cameras} CAM"
 
     def update(self, dt: float, actions: ActionState) -> None:
         """Advance one fixed simulation and presentation step."""
@@ -1066,6 +1296,8 @@ class VaultBreakGame:
             ):
                 self._skip_intro()
         else:
+            if "tactical_cam" in actions.pressed:
+                self.tactical_cam = not self.tactical_cam
             self.sim.step(dt, actions)
 
         self._update_picking(actions)
@@ -1107,6 +1339,7 @@ class VaultBreakGame:
         """Return JSON-safe simulation snapshot plus presentation flags."""
         data = self.sim.snapshot()
         data["intro_active"] = self.intro_active
+        data["tactical_cam"] = self.tactical_cam
         return data
 
     def full_state(self) -> dict[str, object]:
@@ -1131,6 +1364,7 @@ class VaultBreakGame:
             intro_active=self.intro_active,
             show_minimap=self.show_minimap,
             scan_summary=self._scan_summary_label(),
+            tactical_cam_active=self.tactical_cam,
         )
 
     def testbed_report(self) -> dict[str, object]:

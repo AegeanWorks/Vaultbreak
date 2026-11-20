@@ -18,6 +18,7 @@ from keystone.material_graph import MaterialGraph, MaterialGraphNode
 from keystone.material_library import MaterialLibrary
 from keystone.math3d import Mat4, Vec3
 from keystone.mesh_builder import MeshBuilder
+from keystone.nav_authoring import write_navgrid
 from keystone.obj_loader import load_obj
 from keystone.png import write_png
 from keystone.prefab import Prefab
@@ -300,6 +301,30 @@ def build_vision_cone_mesh(radius: float = 5.5, half_angle_rad: float = math.rad
     )
 
 
+def build_camera_mesh() -> MeshData:
+    """Build a compact security camera housing + lens barrel via MeshBuilder."""
+    builder = MeshBuilder()
+    builder.add_box(0.0, 0.0, 0.0, 0.34, 0.24, 0.42, (0.24, 0.28, 0.36))
+    builder.add_box(0.0, -0.02, -0.26, 0.16, 0.14, 0.18, (0.92, 0.24, 0.48))
+    return builder.build()
+
+
+def build_terminal_mesh() -> MeshData:
+    """Build a security override terminal kiosk via MeshBuilder."""
+    builder = MeshBuilder()
+    builder.add_box(0.0, 0.48, 0.0, 0.72, 0.96, 0.56, (0.20, 0.24, 0.32))
+    builder.add_box(0.0, 1.08, 0.06, 0.68, 0.34, 0.46, (0.28, 0.34, 0.44))
+    return builder.build()
+
+
+def build_platform_mesh() -> MeshData:
+    """Build a steel hover shuttle platform mesh via MeshBuilder."""
+    builder = MeshBuilder()
+    builder.add_box(0.0, 0.0, 0.0, 1.70, 0.24, 1.70, (0.26, 0.38, 0.52))
+    builder.add_box(0.0, 0.04, 0.0, 1.40, 0.20, 1.40, (0.34, 0.72, 0.88))
+    return builder.build()
+
+
 def ensure_source_assets(project_dir: Path = PROJECT_DIR) -> tuple[Path, Path, Path]:
     """Ensure ``.obj``, ``.png``, and ``.gltf`` assets exist on disk."""
     obj_path = project_dir / PEDESTAL_OBJ_REL
@@ -440,6 +465,9 @@ def register_shared_assets(
     gold_mesh = build_gold_pile_mesh()
     banner_mesh = build_skinned_banner_mesh()
     cone_mesh = build_vision_cone_mesh()
+    camera_mesh = build_camera_mesh()
+    terminal_mesh = build_terminal_mesh()
+    platform_mesh = build_platform_mesh()
 
     vault_floor_mat = Material(
         color=Vec3(0.92, 0.94, 0.98),
@@ -486,6 +514,9 @@ def register_shared_assets(
     registry.register("mesh.archway", arch_mesh, replace=True)
     registry.register("mesh.gold_pile", gold_mesh, replace=True)
     registry.register("mesh.skinned_banner", banner_mesh, replace=True)
+    registry.register("mesh.security_camera", camera_mesh, replace=True)
+    registry.register("mesh.security_terminal", terminal_mesh, replace=True)
+    registry.register("mesh.moving_platform", platform_mesh, replace=True)
     registry.register("texture.vault_tile", tile_tex, replace=True)
     registry.register("material.vault_floor", vault_floor_mat, replace=True)
     registry.register("material.pedestal", pedestal_mat, replace=True)
@@ -505,6 +536,9 @@ def register_shared_assets(
         "gold_mesh": gold_mesh,
         "banner_mesh": banner_mesh,
         "cone_mesh": cone_mesh,
+        "camera_mesh": camera_mesh,
+        "terminal_mesh": terminal_mesh,
+        "platform_mesh": platform_mesh,
         "vault_floor_mat": vault_floor_mat,
         "pedestal_mat": pedestal_mat,
         "relic_gold_mat": relic_gold_mat,
@@ -614,11 +648,18 @@ def ensure_project_libraries(
     )
     scene_lib.save("vault_hall", hall)
 
+    nav_path = project_dir / "nav" / "vault_f1.navgrid.json"
+    write_navgrid(nav_path, lvl.nav_grid_open)
+    nav_bak = nav_path.with_name(nav_path.name + ".bak")
+    if nav_bak.is_file():
+        nav_bak.unlink()
+
     return {
         "manifest": (project_dir / PROJECT_FILE).as_posix(),
         "scene": (project_dir / "scenes" / "vault_hall.kscene").as_posix(),
         "prefab": (project_dir / "prefabs" / "relic.kprefab").as_posix(),
         "gltf": (project_dir / GUARDIAN_GLTF_REL).as_posix(),
+        "navgrid": nav_path.as_posix(),
     }
 
 

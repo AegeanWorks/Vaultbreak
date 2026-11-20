@@ -1,4 +1,4 @@
-"""Tests verifying every wired Keystone subsystem in the VaultBreak testbed."""
+"""Tests verifying all 37 Keystone subsystems in the VaultBreak v3 testbed."""
 
 from __future__ import annotations
 
@@ -15,16 +15,18 @@ from keystone.gltf import load_gltf
 from keystone.gltf_import import import_gltf_prefab
 from keystone.gpu.instancing import plan_instanced
 from keystone.history import History
-from keystone.input import ActionState
+from keystone.input import ActionState, InputMap
 from keystone.math3d import Quat, Vec3
+from keystone.nav_authoring import read_navgrid, scene_boxes, write_navgrid
 from keystone.physics import Ray
 from keystone.picking import raycast_scene
 from keystone.prefab_library import PrefabLibrary
 from keystone.replay import FIXED_STEP
-from keystone.scene import OVERLAY_LAYER, Transform
+from keystone.scene import OVERLAY_LAYER, Scene, Transform
 from keystone.scene_diff import diff_scene_documents
-from keystone.scene_snapshot import scene_to_dict
+from keystone.scene_snapshot import restore_scene, scene_from_dict, scene_to_dict
 from keystone.skin import bone_matrices, skin_mesh
+from keystone.tilemap import TileMap
 
 from vaultbreak.anim import build_sentinel_state_machine
 from vaultbreak.assets import (
@@ -35,7 +37,7 @@ from vaultbreak.assets import (
     load_project_libraries,
 )
 from vaultbreak.game import VaultBreakGame
-from vaultbreak.music import render_soundtrack
+from vaultbreak.music import render_alert_soundtrack, render_soundtrack
 from vaultbreak.profile import load_profile, record_run
 from vaultbreak.sim import PLAYER_HALF
 
@@ -45,11 +47,14 @@ def test_testbed_report_reflective_coverage_and_determinism() -> None:
         "engine_version",
         "schema_versions",
         "tilemap",
+        "tilemap_dynamic",
         "broadphase",
+        "physics_extended",
         "triggers",
         "picking",
         "scene_overlap",
         "navigation",
+        "nav_authoring",
         "steering",
         "camera_path",
         "camera_shaker",
@@ -58,6 +63,7 @@ def test_testbed_report_reflective_coverage_and_determinism() -> None:
         "audio",
         "audio_spatial",
         "animation_state",
+        "animation_events",
         "skinning",
         "gltf",
         "root_motion",
@@ -65,8 +71,10 @@ def test_testbed_report_reflective_coverage_and_determinism() -> None:
         "culling",
         "instancing",
         "static_merge",
+        "scene_snapshot",
         "scene_diff",
         "history",
+        "input_contexts",
         "agents",
         "lifecycle",
         "assets",
@@ -87,6 +95,7 @@ def test_testbed_report_reflective_coverage_and_determinism() -> None:
     rep_b = game_b.testbed_report()
     assert expected_keys <= set(rep_a.keys())
     assert set(rep_a["sources"]) == set(rep_a.keys()) - {"sources"}
+    assert len(rep_a["sources"]) == 37
     assert json.loads(json.dumps(rep_a, sort_keys=True)) == rep_a
     assert rep_a == rep_b
 
@@ -107,6 +116,7 @@ def test_library_roundtrips_and_material_graph(tmp_path: Path) -> None:
     assert libs["prefabs"].load("relic").name == "relic"
     loaded_scene = libs["scenes"].load("vault_hall")
     assert loaded_scene.find_by_id("vault_level") is not None
+    assert (tmp_path / "nav" / "vault_f1.navgrid.json").is_file()
 
     graph_mat = build_relic_material_graph().evaluate(registry=game.assets)
     assert graph_mat.metallic > 0.5
@@ -121,6 +131,9 @@ def test_asset_registry_files_and_content_digests() -> None:
     assert game.assets.get("mesh.skinned_banner") is not None
     assert game.assets.get("mesh.archway") is not None
     assert game.assets.get("mesh.gold_pile") is not None
+    assert game.assets.get("mesh.security_camera") is not None
+    assert game.assets.get("mesh.security_terminal") is not None
+    assert game.assets.get("mesh.moving_platform") is not None
     floor_mesh = game.assets.require("mesh.vault_tilemap").payload
     relic_mat = game.assets.require("material.relic_gold").payload
     assert isinstance(mesh_digest(floor_mesh), str) and len(mesh_digest(floor_mesh)) > 8
@@ -155,15 +168,18 @@ def test_spatial_audio_attenuation_and_mixer_render() -> None:
 
 def test_soundtrack_wav_roundtrip(tmp_path: Path) -> None:
     wav_path = render_soundtrack(tmp_path / "theme.wav", seed=42)
-    assert wav_path.is_file()
+    alert_path = render_alert_soundtrack(tmp_path / "alert.wav", seed=42)
+    assert wav_path.is_file() and alert_path.is_file()
     clip = read_wav(wav_path)
+    alert_clip = read_wav(alert_path)
     assert clip.sample_rate == 22050
     assert len(clip.samples) > 40000
+    assert len(alert_clip.samples) > 30000
 
 
 def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> None:
     save_path = tmp_path / "profile.json"
-    # Schema 1 legacy payload should migrate cleanly through v2 to v3.
+    # Schema 1 legacy payload should migrate cleanly through v2 -> v3 -> v4.
     v1_doc = {"schema": 1, "data": {"runs": 3, "escapes": 1, "best_score": 900}}
     save_path.write_text(json.dumps(v1_doc), encoding="utf-8")
     loaded = load_profile(save_path)
@@ -174,6 +190,8 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
     assert loaded.state["ghost_escapes"] == 0
     assert loaded.state["best_rank"] == "-"
     assert loaded.state["floors_cleared"] == []
+    assert loaded.state["terminals_hacked"] == 0
+    assert loaded.state["emp_uses"] == 0
 
     updated = record_run(
         {
@@ -182,11 +200,13 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
             "relics_collected": 3,
             "gold_collected": 200,
             "time": 19.5,
-            "floor": 2,
+            "floor": 4,
             "difficulty": "phantom",
             "rank": "S",
             "times_spotted": 0,
             "hits_taken": 0,
+            "terminal_hacked": True,
+            "emp_uses": 2,
         },
         save_path,
     )
@@ -197,7 +217,9 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
     assert updated["total_gold"] == 200
     assert updated["ghost_escapes"] == 1
     assert updated["best_rank"] == "S"
-    assert updated["floors_cleared"] == [2]
+    assert updated["floors_cleared"] == [4]
+    assert updated["terminals_hacked"] == 1
+    assert updated["emp_uses"] == 2
 
     # Corrupt file must be quarantined and safely fall back.
     corrupt_path = tmp_path / "corrupt_profile.json"
@@ -225,11 +247,41 @@ def test_component_lifecycle_and_sentinel_state_machine() -> None:
     machine.set_parameter("alertness", 2.0)
     machine.advance(0.25)
     assert machine.current == "chase"
+    machine.advance(0.25)
+    events = machine.take_events()
+    assert "lock_ping" in events
     machine.set_parameter("alertness", 0.0)
     machine.advance(0.25)
     assert machine.current == "alert"
     machine.advance(0.35)
     assert machine.current == "patrol"
+
+
+def test_snapshot_restore_navgrid_input_contexts_and_tilemap(tmp_path: Path) -> None:
+    game = VaultBreakGame(seed=42, skip_intro=True)
+    scene = game.build_scene()
+
+    doc = scene_to_dict(scene, game.assets)
+    restored = scene_from_dict(doc, game.assets, game.component_types)
+    assert restored.find_by_id("vault_level") is not None
+    reloaded = Scene()
+    restore_scene(reloaded, doc, game.assets, game.component_types)
+    assert reloaded.find_by_id("moving_platform") is not None
+
+    nav_path = tmp_path / "level.navgrid.json"
+    write_navgrid(nav_path, game.sim.level.nav_grid_open)
+    nav_rt = read_navgrid(nav_path)
+    assert nav_rt.blocked == game.sim.level.nav_grid_open.blocked
+    assert len(scene_boxes(scene)) >= 10
+
+    mapping = InputMap()
+    game.bind_input(mapping)
+    rt_map = InputMap.from_dict(mapping.to_dict())
+    assert set(rt_map.list_contexts()) >= {"gameplay", "tactical"}
+    assert rt_map.get_context() == "gameplay"
+
+    rt_tile = TileMap.from_dict(game.sim.level.tilemap.to_dict())
+    assert rt_tile.solid == game.sim.level.tilemap.solid
 
 
 def test_skinning_gltf_root_motion_and_blendspace(tmp_path: Path) -> None:

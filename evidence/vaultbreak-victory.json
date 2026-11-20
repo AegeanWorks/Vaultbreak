@@ -1,15 +1,15 @@
 {
   "fx": {
-    "alive": 28,
-    "drawn": 31,
+    "alive": 38,
+    "drawn": 41,
     "enabled": true
   },
-  "hash": "58834fc4f1d525c65174f26924656d57",
+  "hash": "6deeaa11ee58f7a3e1ea70a09364636b",
   "image": {
     "height": 540,
     "path": "C:/Users/Yunus-Emre/Desktop/portable_agent_kit/projects/vaultbreak/evidence/vaultbreak-victory.png",
-    "png_sha256": "fb235c8e98f90c0382ba4616a0b9dfc60fc4bec2985c535f0e9dd31ecca627ab",
-    "rgba_sha256": "1596c40a9952c783c1cea83f296cd99d304a3125156137b3a2d038dc03026791",
+    "png_sha256": "da48429cb4bb033b7972aa4f7f193f150b8f8d7ef71c7a94cfb830bdb4407f40",
+    "rgba_sha256": "0e3fb058938adfeba1b3168d61dce25abdf1e8d698eade987410daac0dd5dc06",
     "width": 960
   },
   "scene": {
@@ -22,11 +22,11 @@
       "near": 0.1,
       "pitch": 0.0,
       "position": [
-        4.188,
+        3.0,
         1.55,
-        21.0
+        19.804
       ],
-      "yaw": 4.712
+      "yaw": 3.1417
     },
     "color": {
       "enabled": true
@@ -34,7 +34,7 @@
     "culling": {
       "enabled": true
     },
-    "node_count": 62,
+    "node_count": 74,
     "nodes": [
       {
         "bbox": null,
@@ -44,10 +44,7 @@
         "name": "",
         "parent": null,
         "parent_id": null,
-        "screen": [
-          2828.87,
-          443.37
-        ],
+        "screen": null,
         "tags": [],
         "visible": true,
         "world": [
@@ -92,10 +89,7 @@
         "name": "vault_level",
         "parent": "",
         "parent_id": "root",
-        "screen": [
-          2828.87,
-          443.37
-        ],
+        "screen": null,
         "tags": [
           "tilemap",
           "world"
@@ -109,12 +103,7 @@
         ]
       },
       {
-        "bbox": [
-          960.0,
-          0.0,
-          960.0,
-          540.0
-        ],
+        "bbox": null,
         "components": [],
         "id": "archway_0",
         "layer": "default",
@@ -139,10 +128,7 @@
         "name": "archway_0",
         "parent": "",
         "parent_id": "root",
-        "screen": [
-          5218.36,
-          882.08
-        ],
+        "screen": null,
         "tags": [
           "archway",
           "world"
@@ -156,22 +142,14 @@
         ]
       },
       {
-        "bbox": [
-          960.0,
-          0.0,
-          960.0,
-          10.96
-        ],
+        "bbox": null,
         "components": [],
         "id": "arch_lamp_0",
         "layer": "default",
         "name": "arch_lamp_0",
         "parent": "",
         "parent_id": "root",
-        "screen": [
-          5218.36,
-          -203.8
-        ],
+        "screen": null,
         "sprite": {
           "alpha": 0.8,
           "color": [
@@ -370,6 +348,45 @@
       {
         "bbox": null,
         "components": [],
+        "id": "moving_platform",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.38,
+            0.72,
+            0.92
+          ],
+          "emissive": [
+            0.1,
+            0.28,
+            0.45
+          ],
+          "metallic": 0.65,
+          "roughness": 0.28,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "moving_platform",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "tags": [
+          "platform",
+          "world"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          18.13,
+          0.12,
+          15.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
         "id": "security_gate",
         "layer": "default",
         "material": {
@@ -560,6 +577,84 @@
       {
         "bbox": null,
         "components": [],
+        "id": "security_terminal",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.2,
+            0.25,
+            0.34
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.55,
+          "roughness": 0.35,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "security_terminal",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "tags": [
+          "interactive",
+          "terminal"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          7.0,
+          0.0,
+          15.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "terminal_screen",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.2,
+            0.9,
+            0.95
+          ],
+          "emissive": [
+            0.18,
+            0.72,
+            0.8
+          ],
+          "metallic": 0.0,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "terminal_screen",
+        "parent": "security_terminal",
+        "parent_id": "security_terminal",
+        "screen": null,
+        "tags": [
+          "interactive",
+          "terminal"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          7.0,
+          1.08,
+          15.26
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
         "id": "alarm_pad",
         "layer": "default",
         "material": {
@@ -606,7 +701,7 @@
         "parent_id": "root",
         "screen": [
           480.0,
-          868.15
+          864.16
         ],
         "tags": [
           "extraction",
@@ -621,9 +716,9 @@
       },
       {
         "bbox": [
-          106.12,
-          540.0,
-          853.83,
+          88.33,
+          538.51,
+          871.68,
           540.0
         ],
         "components": [],
@@ -652,7 +747,7 @@
         "parent_id": "extraction_pad",
         "screen": [
           480.0,
-          860.28
+          856.34
         ],
         "tags": [],
         "triangles": 80,
@@ -664,12 +759,7 @@
         ]
       },
       {
-        "bbox": [
-          960.0,
-          540.0,
-          960.0,
-          540.0
-        ],
+        "bbox": null,
         "components": [],
         "id": "laser_post_0_a",
         "layer": "default",
@@ -905,6 +995,162 @@
       {
         "bbox": null,
         "components": [],
+        "id": "sec_camera_0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.28,
+            0.32,
+            0.42
+          ],
+          "emissive": [
+            0.18,
+            0.05,
+            0.14
+          ],
+          "metallic": 0.7,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "tags": [
+          "camera",
+          "hazard"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          11.0,
+          2.55,
+          10.05
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "sec_camera_0_cone",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.85,
+            0.3,
+            0.72
+          ],
+          "emissive": [
+            0.32,
+            0.08,
+            0.24
+          ],
+          "metallic": 0.0,
+          "roughness": 0.75,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_0_cone",
+        "parent": "sec_camera_0",
+        "parent_id": "sec_camera_0",
+        "screen": null,
+        "tags": [
+          "fx",
+          "vision_cone"
+        ],
+        "triangles": 6,
+        "visible": true,
+        "world": [
+          11.0,
+          -0.015,
+          10.05
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "sec_camera_1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.28,
+            0.32,
+            0.42
+          ],
+          "emissive": [
+            0.18,
+            0.05,
+            0.14
+          ],
+          "metallic": 0.7,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "tags": [
+          "camera",
+          "hazard"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          21.0,
+          2.55,
+          10.05
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "sec_camera_1_cone",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.85,
+            0.3,
+            0.72
+          ],
+          "emissive": [
+            0.32,
+            0.08,
+            0.24
+          ],
+          "metallic": 0.0,
+          "roughness": 0.75,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sec_camera_1_cone",
+        "parent": "sec_camera_1",
+        "parent_id": "sec_camera_1",
+        "screen": null,
+        "tags": [
+          "fx",
+          "vision_cone"
+        ],
+        "triangles": 6,
+        "visible": true,
+        "world": [
+          21.0,
+          -0.015,
+          10.05
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
         "id": "decoy_beacon",
         "layer": "default",
         "material": {
@@ -936,9 +1182,164 @@
         "triangles": 280,
         "visible": true,
         "world": [
-          13.0,
+          3.0,
           0.35,
-          21.0
+          19.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "emp_orb",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.92,
+            1.0
+          ],
+          "emissive": [
+            0.45,
+            0.95,
+            1.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.15,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "emp_orb",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "tags": [
+          "emp",
+          "fx"
+        ],
+        "triangles": 280,
+        "visible": false,
+        "world": [
+          5.013,
+          1.16,
+          14.17
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "emp_smoke_0",
+        "layer": "default",
+        "name": "emp_smoke_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          5.013,
+          1.991,
+          14.312
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "emp_smoke_1",
+        "layer": "default",
+        "name": "emp_smoke_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          6.163,
+          1.841,
+          14.562
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "emp_smoke_2",
+        "layer": "default",
+        "name": "emp_smoke_2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          3.963,
+          2.091,
+          15.062
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "emp_smoke_3",
+        "layer": "default",
+        "name": "emp_smoke_3",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "sprite": {
+          "alpha": 0.65,
+          "color": [
+            0.36,
+            0.82,
+            0.96
+          ],
+          "size": 1.35
+        },
+        "tags": [
+          "fx",
+          "smoke"
+        ],
+        "visible": false,
+        "world": [
+          5.263,
+          1.941,
+          13.212
         ]
       },
       {
@@ -1042,7 +1443,7 @@
         "visible": false,
         "world": [
           5.0,
-          1.183,
+          1.089,
           5.0
         ]
       },
@@ -1207,7 +1608,7 @@
         "visible": false,
         "world": [
           27.0,
-          1.183,
+          1.089,
           5.0
         ]
       },
@@ -1372,7 +1773,7 @@
         "visible": false,
         "world": [
           17.0,
-          1.183,
+          1.089,
           5.0
         ]
       },
@@ -1442,12 +1843,7 @@
         ]
       },
       {
-        "bbox": [
-          960.0,
-          540.0,
-          960.0,
-          540.0
-        ],
+        "bbox": null,
         "components": [],
         "id": "gold_stash_0",
         "layer": "default",
@@ -1472,10 +1868,7 @@
         "name": "gold_stash_0",
         "parent": "",
         "parent_id": "root",
-        "screen": [
-          7599.94,
-          883.15
-        ],
+        "screen": null,
         "tags": [
           "gold",
           "loot"
@@ -1528,7 +1921,12 @@
         ]
       },
       {
-        "bbox": null,
+        "bbox": [
+          0.0,
+          540.0,
+          0.0,
+          540.0
+        ],
         "components": [],
         "id": "gold_stash_2",
         "layer": "default",
@@ -1553,7 +1951,10 @@
         "name": "gold_stash_2",
         "parent": "",
         "parent_id": "root",
-        "screen": null,
+        "screen": [
+          -9698.99,
+          876.86
+        ],
         "tags": [
           "gold",
           "loot"
@@ -1574,10 +1975,7 @@
         "name": "vault_guardian",
         "parent": "",
         "parent_id": "root",
-        "screen": [
-          2033.19,
-          1252.76
-        ],
+        "screen": null,
         "tags": [
           "gltf",
           "world"
@@ -1590,12 +1988,7 @@
         ]
       },
       {
-        "bbox": [
-          960.0,
-          477.84,
-          960.0,
-          540.0
-        ],
+        "bbox": null,
         "components": [],
         "id": "node-0",
         "layer": "default",
@@ -1620,10 +2013,7 @@
         "name": "vault_guardian_base",
         "parent": "vault_guardian",
         "parent_id": "vault_guardian",
-        "screen": [
-          2033.19,
-          1252.76
-        ],
+        "screen": null,
         "tags": [],
         "triangles": 14,
         "visible": true,
@@ -1634,12 +2024,7 @@
         ]
       },
       {
-        "bbox": [
-          960.0,
-          328.61,
-          960.0,
-          540.0
-        ],
+        "bbox": null,
         "components": [],
         "id": "node-1",
         "layer": "default",
@@ -1664,10 +2049,7 @@
         "name": "vault_guardian_crest",
         "parent": "vault_guardian_base",
         "parent_id": "node-0",
-        "screen": [
-          2033.19,
-          669.48
-        ],
+        "screen": null,
         "tags": [],
         "triangles": 14,
         "visible": true,
@@ -1685,20 +2067,28 @@
         "name": "sweeper_container",
         "parent": "",
         "parent_id": "root",
-        "screen": null,
+        "screen": [
+          -2148.7,
+          953.46
+        ],
         "tags": [
           "root_motion",
           "world"
         ],
         "visible": true,
         "world": [
-          6.684,
+          8.0,
           0.25,
-          20.24
+          20.693
         ]
       },
       {
-        "bbox": null,
+        "bbox": [
+          0.0,
+          539.24,
+          0.0,
+          540.0
+        ],
         "components": [],
         "id": "sweeper_root",
         "layer": "default",
@@ -1723,18 +2113,26 @@
         "name": "sweeper_root",
         "parent": "sweeper_container",
         "parent_id": "sweeper_container",
-        "screen": null,
+        "screen": [
+          -2148.7,
+          953.46
+        ],
         "tags": [],
         "triangles": 12,
         "visible": true,
         "world": [
-          6.684,
+          8.0,
           0.25,
-          20.24
+          20.693
         ]
       },
       {
-        "bbox": null,
+        "bbox": [
+          0.0,
+          512.87,
+          0.0,
+          540.0
+        ],
         "components": [],
         "id": "sweeper_blades",
         "layer": "default",
@@ -1759,14 +2157,17 @@
         "name": "sweeper_blades",
         "parent": "sweeper_root",
         "parent_id": "sweeper_root",
-        "screen": null,
+        "screen": [
+          -2148.7,
+          953.46
+        ],
         "tags": [],
         "triangles": 12,
         "visible": true,
         "world": [
-          6.684,
+          8.0,
           0.25,
-          20.24
+          20.693
         ]
       },
       {
@@ -1784,9 +2185,9 @@
         ],
         "visible": true,
         "world": [
-          8.38,
+          12.977,
           0.0,
-          20.806
+          14.261
         ]
       },
       {
@@ -1820,9 +2221,9 @@
         "triangles": 64,
         "visible": true,
         "world": [
-          8.38,
+          12.977,
           0.72,
-          20.806
+          14.261
         ]
       },
       {
@@ -1856,9 +2257,9 @@
         "triangles": 64,
         "visible": true,
         "world": [
-          8.38,
-          1.145,
-          20.806
+          12.977,
+          1.045,
+          14.261
         ]
       },
       {
@@ -1892,18 +2293,13 @@
         "triangles": 280,
         "visible": true,
         "world": [
-          8.38,
+          12.977,
           0.0,
-          20.806
+          14.261
         ]
       },
       {
-        "bbox": [
-          0.0,
-          540.0,
-          960.0,
-          540.0
-        ],
+        "bbox": null,
         "components": [],
         "id": "sentinel_0_cone",
         "layer": "default",
@@ -1911,16 +2307,16 @@
           "checker_scale": 0.0,
           "color": [
             0.98,
-            0.22,
-            0.2
+            0.58,
+            0.14
           ],
           "emissive": [
-            0.65,
-            0.12,
-            0.1
+            0.45,
+            0.24,
+            0.04
           ],
           "metallic": 0.0,
-          "roughness": 0.5,
+          "roughness": 0.6,
           "shininess": 32.0,
           "specular": 0.35,
           "texture": null
@@ -1936,9 +2332,9 @@
         "triangles": 6,
         "visible": true,
         "world": [
-          8.38,
+          12.977,
           0.0,
-          20.806
+          14.261
         ]
       },
       {
@@ -1956,9 +2352,9 @@
         ],
         "visible": true,
         "world": [
-          14.838,
+          13.339,
           0.0,
-          16.401
+          11.001
         ]
       },
       {
@@ -1992,9 +2388,9 @@
         "triangles": 64,
         "visible": true,
         "world": [
-          14.838,
+          13.339,
           0.72,
-          16.401
+          11.001
         ]
       },
       {
@@ -2028,9 +2424,9 @@
         "triangles": 64,
         "visible": true,
         "world": [
-          14.838,
-          1.007,
-          16.401
+          13.339,
+          1.135,
+          11.001
         ]
       },
       {
@@ -2064,9 +2460,9 @@
         "triangles": 280,
         "visible": true,
         "world": [
-          14.838,
+          13.339,
           0.0,
-          16.401
+          11.001
         ]
       },
       {
@@ -2103,9 +2499,9 @@
         "triangles": 6,
         "visible": true,
         "world": [
-          14.838,
+          13.339,
           0.0,
-          16.401
+          11.001
         ]
       },
       {
@@ -2120,9 +2516,9 @@
         "tags": [],
         "visible": true,
         "world": [
-          4.188,
+          3.0,
           1.55,
-          21.0
+          19.804
         ]
       },
       {
@@ -2166,9 +2562,9 @@
         "triangles": 12,
         "visible": true,
         "world": [
-          3.608,
+          2.72,
           1.33,
-          20.72
+          20.384
         ]
       },
       {
@@ -2185,13 +2581,13 @@
           "checker_scale": 0.0,
           "color": [
             0.98,
-            0.25,
-            0.22
+            0.65,
+            0.18
           ],
           "emissive": [
-            0.85,
-            0.16,
-            0.14
+            0.75,
+            0.45,
+            0.1
           ],
           "metallic": 0.0,
           "roughness": 0.2,
@@ -2212,9 +2608,9 @@
         "triangles": 12,
         "visible": true,
         "world": [
-          3.458,
+          2.72,
           1.36,
-          20.72
+          20.534
         ]
       }
     ],
@@ -2237,35 +2633,11 @@
       959,
       539
     ],
-    "content_pixels": 313244,
-    "content_ratio": 0.6043,
+    "content_pixels": 282462,
+    "content_ratio": 0.5449,
     "dominant_colors": [
       {
-        "pixels": 77676,
-        "rgb": [
-          8,
-          24,
-          24
-        ]
-      },
-      {
-        "pixels": 73875,
-        "rgb": [
-          8,
-          8,
-          24
-        ]
-      },
-      {
-        "pixels": 67588,
-        "rgb": [
-          8,
-          24,
-          40
-        ]
-      },
-      {
-        "pixels": 66170,
+        "pixels": 115531,
         "rgb": [
           8,
           40,
@@ -2273,101 +2645,125 @@
         ]
       },
       {
-        "pixels": 50902,
+        "pixels": 100587,
         "rgb": [
           8,
-          40,
-          72
+          24,
+          24
+        ]
+      },
+      {
+        "pixels": 95255,
+        "rgb": [
+          8,
+          24,
+          40
+        ]
+      },
+      {
+        "pixels": 71129,
+        "rgb": [
+          8,
+          8,
+          24
+        ]
+      },
+      {
+        "pixels": 39786,
+        "rgb": [
+          8,
+          24,
+          56
         ]
       }
     ],
     "grid_luma": [
       [
-        48.4,
-        26.04,
-        36.64,
-        48.73,
-        40.13,
-        37.8,
-        44.02,
-        15.69
+        43.7,
+        25.04,
+        24.86,
+        28.19,
+        28.88,
+        32.65,
+        44.88,
+        21.47
       ],
       [
-        34.34,
-        28.54,
-        31.53,
-        43.14,
-        40.28,
-        41.26,
-        51.74,
-        25.78
+        29.53,
+        31.14,
+        27.25,
+        27.76,
+        32.56,
+        36.35,
+        51.56,
+        29.98
       ],
       [
-        41.56,
-        37.83,
-        36.93,
-        43.49,
-        42.33,
-        43.46,
-        47.73,
-        23.0
+        41.15,
+        39.59,
+        32.98,
+        31.94,
+        35.68,
+        39.12,
+        48.48,
+        26.85
       ],
       [
-        31.29,
-        29.6,
-        17.54,
-        34.16,
-        32.49,
-        18.85,
-        40.6,
-        34.46
+        20.97,
+        26.81,
+        26.2,
+        41.22,
+        40.81,
+        29.34,
+        41.25,
+        39.36
       ],
       [
-        32.41,
-        30.62,
-        31.78,
-        33.91,
-        33.14,
-        33.3,
-        31.11,
-        24.12
+        20.47,
+        27.51,
+        17.6,
+        23.41,
+        22.41,
+        17.32,
+        33.61,
+        35.19
       ],
       [
-        35.96,
-        28.99,
-        39.38,
-        36.52,
-        36.47,
-        54.11,
-        30.03,
-        23.33
+        26.79,
+        26.4,
+        41.73,
+        37.19,
+        37.19,
+        58.91,
+        32.13,
+        33.7
       ],
       [
-        42.26,
-        26.76,
-        36.11,
-        50.31,
-        55.08,
-        51.53,
-        37.07,
-        31.11
+        41.13,
+        24.78,
+        35.02,
+        48.23,
+        52.31,
+        50.71,
+        38.36,
+        37.58
       ],
       [
-        39.42,
-        37.53,
-        40.75,
-        43.66,
-        34.33,
-        24.69,
-        29.44,
-        19.83
+        35.81,
+        37.64,
+        40.12,
+        39.63,
+        25.86,
+        23.34,
+        27.45,
+        22.32
       ]
     ],
-    "mean_luma": 35.71,
+    "mean_luma": 33.58,
     "mean_rgb": [
-      21.91,
-      37.88,
-      54.78
+      19.44,
+      35.93,
+      51.98
     ]
   },
   "ui": {
@@ -2381,7 +2777,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "F1 OUTER TREASURY - STANDARD",
+        "text": "F1 OUTER TREASURY - STANDARD (STAND)",
         "x": 24,
         "y": 98
       },
@@ -2393,19 +2789,19 @@
           1.0
         ],
         "scale": 1,
-        "text": "RELICS 3/3  GOLD 0/3  HP 2/3",
+        "text": "RELICS 3/3  GOLD 0/3  HP 2/3  TERM LOCKED",
         "x": 24,
         "y": 116
       },
       {
         "color": [
-          0.96,
-          0.3,
-          0.28,
+          0.98,
+          0.65,
+          0.18,
           1.0
         ],
         "scale": 2,
-        "text": "STEALTH SPOTTED!",
+        "text": "STEALTH ALERT",
         "x": 24,
         "y": 134
       },
@@ -2429,7 +2825,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "DECOY 3.8S   SCAN (2) READY",
+        "text": "DECOY 5.6S   SCAN (2)   CLOAK 2.9S",
         "x": 24,
         "y": 170
       },
@@ -2441,7 +2837,7 @@
           1.0
         ],
         "scale": 1,
-        "text": "CLOAK 1.5S   NEXT FLOOR (4)",
+        "text": "EMP (5)   CROUCH (Q)   CAM (6)   FLOOR (4)",
         "x": 24,
         "y": 188
       },
@@ -2453,7 +2849,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "SCORE 1865",
+        "text": "SCORE 1869",
         "x": 560,
         "y": 444
       },
@@ -2465,7 +2861,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "22.2S",
+        "text": "20.4S",
         "x": 878,
         "y": 444
       },
@@ -2491,7 +2887,7 @@
         "scale": 2,
         "text": "VAULT ESCAPED! RANK A",
         "x": 355.0,
-        "y": 201
+        "y": 233
       },
       {
         "color": [
@@ -2501,9 +2897,9 @@
           1.0
         ],
         "scale": 1,
-        "text": "SCORE 1865  RELICS 3/3  GOLD 0",
+        "text": "SCORE 1869  RELICS 3/3  GOLD 0",
         "x": 390.5,
-        "y": 219
+        "y": 251
       },
       {
         "color": [
@@ -2513,9 +2909,9 @@
           1.0
         ],
         "scale": 1,
-        "text": "TIME 22.2S  GHOST BONUS +0",
+        "text": "TIME 20.4S  GHOST BONUS +0",
         "x": 402.5,
-        "y": 237
+        "y": 269
       },
       {
         "color": [
@@ -2525,9 +2921,9 @@
           1.0
         ],
         "scale": 1,
-        "text": "SPOTTED 7X  HITS 1",
+        "text": "SPOTTED 6X  HITS 1",
         "x": 426.5,
-        "y": 255
+        "y": 287
       },
       {
         "color": [
@@ -2539,7 +2935,7 @@
         "scale": 1,
         "text": "PRESS (R) TO RESTART OR (4) NEXT FLOOR",
         "x": 366.5,
-        "y": 273
+        "y": 305
       },
       {
         "color": [
@@ -2633,7 +3029,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "DRAW 3 TRI 1206",
+        "text": "DRAW 4 TRI 1306",
         "x": 734,
         "y": 92
       },
@@ -2645,7 +3041,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "SHADOW 30 PASS",
+        "text": "SHADOW 37 PASS",
         "x": 734,
         "y": 110
       },
@@ -2681,7 +3077,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "AUDIO 22 VOX",
+        "text": "AUDIO 45 VOX",
         "x": 734,
         "y": 164
       },
@@ -2705,7 +3101,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "FX 28 LIVE",
+        "text": "FX 38 LIVE",
         "x": 734,
         "y": 200
       },
@@ -2717,7 +3113,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "SPRITE 31 DRAWN",
+        "text": "SPRITE 41 DRAWN",
         "x": 734,
         "y": 218
       },
@@ -2729,7 +3125,7 @@
           1.0
         ],
         "scale": 2,
-        "text": "CULL 28 OFFSCREEN",
+        "text": "CULL 34 OFFSCREEN",
         "x": 734,
         "y": 236
       },

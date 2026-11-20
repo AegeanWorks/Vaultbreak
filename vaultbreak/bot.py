@@ -1,4 +1,4 @@
-"""Deterministic headless heist solver bot across all 3 VaultBreak floors."""
+"""Deterministic headless heist solver bot across all 4 VaultBreak floors."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def _wrap_angle(angle: float) -> float:
 
 
 class HeistBot:
-    """Navigates any VaultBreak floor via A*, decoys, cloak, and laser avoidance."""
+    """Navigates any VaultBreak floor via A*, decoys, cloak, EMP, and laser avoidance."""
 
     def __init__(self) -> None:
         self.route: tuple[Cell, ...] = ()
@@ -43,6 +43,8 @@ class HeistBot:
         extra_blocked: set[Cell] = set(base_grid.blocked)
 
         for sentinel in sim.sentinels:
+            if sentinel.stun_timer > 0.0:
+                continue
             scell = sim.level.cell_from_world(sentinel.position)
             for dy in range(-1, 2):
                 for dx in range(-1, 2):
@@ -76,6 +78,7 @@ class HeistBot:
             (
                 math.hypot(s.position.x - sim.player.position.x, s.position.z - sim.player.position.z)
                 for s in sim.sentinels
+                if s.stun_timer <= 0.0
             ),
             default=99.0,
         )
@@ -121,6 +124,13 @@ class HeistBot:
             pressed.add("distract")
         if sim.scan_cooldown <= 0.0 and sim.time < 0.1:
             pressed.add("scan")
+        if (
+            sim.alert_level >= 1.5
+            and nearest_sentinel_dist < 4.2
+            and sim.emp_cooldown <= 0.0
+            and sim.emp_orb is None
+        ):
+            pressed.add("emp")
 
         # Activate cloak if stepping onto an active laser or being chased closely.
         active_laser_ahead = (

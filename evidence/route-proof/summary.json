@@ -3,20 +3,20 @@
     {
       "frame": 1,
       "image": "0001-overlook.png",
-      "image_sha256": "2b7fb449f9e0400b60c16f8af412034283e362743572e2a5ab5134ccf9ae3590",
+      "image_sha256": "287f3cd22240909cf5bd88b71a290236eb3c69521e7b538d06290b064cde1eb4",
       "label": "overlook",
       "render": {
         "culled_nodes": 7,
-        "draw_calls": 20,
-        "instanced_calls": 10,
-        "instances": 25,
+        "draw_calls": 25,
+        "instanced_calls": 12,
+        "instances": 29,
         "overlay_calls": 2,
         "overlay_nodes": 2,
         "overlay_triangles": 24,
-        "shadow_calls": 41,
+        "shadow_calls": 48,
         "sprite_calls": 1,
         "sprites": 6,
-        "triangles": 2658
+        "triangles": 2778
       },
       "report": "0001-overlook.json",
       "stats": {
@@ -26,11 +26,11 @@
           479,
           269
         ],
-        "content_pixels": 95657,
-        "content_ratio": 0.7381,
+        "content_pixels": 99900,
+        "content_ratio": 0.7708,
         "dominant_colors": [
           {
-            "pixels": 28051,
+            "pixels": 24306,
             "rgb": [
               8,
               8,
@@ -38,7 +38,7 @@
             ]
           },
           {
-            "pixels": 21292,
+            "pixels": 21291,
             "rgb": [
               24,
               24,
@@ -46,7 +46,7 @@
             ]
           },
           {
-            "pixels": 16953,
+            "pixels": 16917,
             "rgb": [
               8,
               24,
@@ -54,7 +54,7 @@
             ]
           },
           {
-            "pixels": 16039,
+            "pixels": 16042,
             "rgb": [
               24,
               40,
@@ -62,7 +62,7 @@
             ]
           },
           {
-            "pixels": 8940,
+            "pixels": 8375,
             "rgb": [
               24,
               24,
@@ -105,9 +105,9 @@
             21.43,
             25.84,
             19.31,
-            17.95,
+            18.27,
             51.24,
-            22.09,
+            22.27,
             24.32,
             33.77
           ],
@@ -115,19 +115,19 @@
             12.51,
             13.91,
             24.96,
-            86.48,
+            89.83,
             28.65,
-            13.44,
+            17.76,
             15.37,
             23.6
           ],
           [
             10.61,
-            8.21,
-            16.92,
-            19.44,
-            43.71,
-            11.79,
+            10.58,
+            24.76,
+            112.61,
+            62.62,
+            108.36,
             43.54,
             24.91
           ],
@@ -135,9 +135,9 @@
             16.83,
             9.09,
             12.63,
-            24.15,
-            25.85,
-            16.49,
+            72.04,
+            35.03,
+            75.88,
             32.12,
             42.24
           ],
@@ -148,35 +148,35 @@
             71.35,
             66.56,
             34.97,
-            27.64,
+            27.97,
             41.83
           ]
         ],
-        "mean_luma": 27.76,
+        "mean_luma": 33.17,
         "mean_rgb": [
-          21.15,
-          27.73,
-          47.46
+          27.85,
+          32.61,
+          54.4
         ]
       }
     },
     {
       "frame": 30,
       "image": "0030-mid-hall.png",
-      "image_sha256": "c1f5eb8b4da3470d8fde8ac42b1aa40677478ee198b645648325ca4e2afffcd7",
+      "image_sha256": "65fd96bfeccf99ba73f0b8f03d71ed255d8fa5a3a82bba0dd922d245af223fc6",
       "label": "mid_hall",
       "render": {
-        "culled_nodes": 20,
-        "draw_calls": 18,
-        "instanced_calls": 4,
-        "instances": 8,
+        "culled_nodes": 21,
+        "draw_calls": 23,
+        "instanced_calls": 5,
+        "instances": 10,
         "overlay_calls": 2,
         "overlay_nodes": 2,
         "overlay_triangles": 24,
-        "shadow_calls": 41,
+        "shadow_calls": 48,
         "sprite_calls": 1,
         "sprites": 6,
-        "triangles": 2004
+        "triangles": 2100
       },
       "report": "0030-mid-hall.json",
       "stats": {
@@ -186,11 +186,11 @@
           479,
           269
         ],
-        "content_pixels": 87813,
-        "content_ratio": 0.6776,
+        "content_pixels": 92997,
+        "content_ratio": 0.7176,
         "dominant_colors": [
           {
-            "pixels": 41001,
+            "pixels": 34180,
             "rgb": [
               8,
               8,
@@ -198,7 +198,7 @@
             ]
           },
           {
-            "pixels": 19378,
+            "pixels": 19376,
             "rgb": [
               24,
               24,
@@ -206,7 +206,7 @@
             ]
           },
           {
-            "pixels": 17671,
+            "pixels": 17621,
             "rgb": [
               8,
               24,
@@ -222,7 +222,7 @@
             ]
           },
           {
-            "pixels": 8078,
+            "pixels": 8221,
             "rgb": [
               8,
               24,
@@ -266,7 +266,7 @@
             12.88,
             23.66,
             21.11,
-            15.33,
+            15.76,
             16.09,
             60.22,
             32.46
@@ -284,59 +284,59 @@
           [
             12.1,
             7.75,
-            9.7,
-            24.1,
-            35.29,
-            12.37,
+            16.82,
+            35.96,
+            57.85,
+            55.22,
             8.52,
-            10.78
+            11.75
           ],
           [
             19.22,
             12.29,
-            9.0,
-            25.86,
-            14.44,
-            11.79,
-            51.74,
-            35.79
+            9.1,
+            47.58,
+            55.86,
+            132.93,
+            57.47,
+            105.98
           ],
           [
             20.08,
             13.92,
             11.66,
             16.86,
-            18.48,
-            18.7,
+            41.28,
+            104.85,
             16.93,
-            22.19
+            90.86
           ]
         ],
-        "mean_luma": 23.81,
+        "mean_luma": 31.97,
         "mean_rgb": [
-          19.09,
-          23.28,
-          42.96
+          28.28,
+          30.9,
+          53.45
         ]
       }
     },
     {
       "frame": 60,
       "image": "0060-entry.png",
-      "image_sha256": "a05a7b375996337b04c7fcad12ef0bd8453454cc64f31a0e3ae58fc57f970cf1",
+      "image_sha256": "4a1af4ef9b9dd060715e87dcfab71d7be5075802340fd9370e6985efca420f5a",
       "label": "entry",
       "render": {
-        "culled_nodes": 26,
-        "draw_calls": 15,
+        "culled_nodes": 29,
+        "draw_calls": 19,
         "instanced_calls": 1,
         "instances": 2,
         "overlay_calls": 2,
         "overlay_nodes": 2,
         "overlay_triangles": 24,
-        "shadow_calls": 41,
+        "shadow_calls": 48,
         "sprite_calls": 1,
         "sprites": 6,
-        "triangles": 1824
+        "triangles": 1890
       },
       "report": "0060-entry.json",
       "stats": {
@@ -346,11 +346,11 @@
           479,
           269
         ],
-        "content_pixels": 104324,
-        "content_ratio": 0.805,
+        "content_pixels": 104375,
+        "content_ratio": 0.8054,
         "dominant_colors": [
           {
-            "pixels": 30813,
+            "pixels": 28658,
             "rgb": [
               8,
               8,
@@ -358,7 +358,7 @@
             ]
           },
           {
-            "pixels": 22517,
+            "pixels": 22583,
             "rgb": [
               8,
               24,
@@ -366,7 +366,7 @@
             ]
           },
           {
-            "pixels": 20376,
+            "pixels": 20168,
             "rgb": [
               8,
               24,
@@ -374,7 +374,7 @@
             ]
           },
           {
-            "pixels": 14939,
+            "pixels": 14950,
             "rgb": [
               24,
               24,
@@ -382,7 +382,7 @@
             ]
           },
           {
-            "pixels": 12212,
+            "pixels": 12239,
             "rgb": [
               24,
               40,
@@ -418,8 +418,8 @@
             30.02,
             23.43,
             25.36,
-            23.29,
-            17.24
+            23.75,
+            17.78
           ],
           [
             14.34,
@@ -435,8 +435,8 @@
             22.43,
             16.82,
             9.99,
-            9.71,
-            17.46,
+            9.75,
+            17.47,
             17.95,
             15.03,
             13.97
@@ -445,9 +445,9 @@
             24.27,
             31.43,
             28.54,
-            14.46,
-            16.76,
-            16.54,
+            22.36,
+            38.35,
+            16.67,
             12.17,
             17.28
           ],
@@ -455,9 +455,9 @@
             24.3,
             26.7,
             31.73,
-            33.42,
-            8.72,
-            94.71,
+            33.81,
+            29.78,
+            140.92,
             38.11,
             18.49
           ],
@@ -467,16 +467,16 @@
             35.62,
             27.95,
             12.67,
-            32.2,
-            48.97,
+            55.38,
+            65.27,
             17.32
           ]
         ],
-        "mean_luma": 24.29,
+        "mean_luma": 26.45,
         "mean_rgb": [
-          15.43,
-          24.45,
-          48.86
+          18.14,
+          26.38,
+          51.51
         ]
       }
     }
@@ -500,6 +500,6 @@
     "frames": 60,
     "name": "vaultbreak-f1-intro"
   },
-  "route_hash": "53b2ac346fa9f1184b42f6b4783fd377",
+  "route_hash": "12e960ed1de0ad54bf3e18ef9700b70e",
   "schema": 1
 }

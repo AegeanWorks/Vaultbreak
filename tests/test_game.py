@@ -1,4 +1,4 @@
-"""Tests for VaultBreak GameModule contract, input bindings, picking, HUD, and bot."""
+"""Tests for VaultBreak v3 GameModule contract, input bindings, picking, HUD, gadgets, and bot."""
 
 from __future__ import annotations
 
@@ -31,9 +31,11 @@ def test_bind_input_has_no_unbound_or_unknown_keys() -> None:
     mapping = InputMap()
     game.bind_input(mapping)
     declared = game.actions()["buttons"]
-    assert {"scan", "cloak", "next_floor"} <= set(declared)
+    assert {"crouch", "scan", "cloak", "next_floor", "emp", "tactical_cam"} <= set(declared)
     assert mapping.unbound_buttons(declared) == []
     assert mapping.unknown_keys(key_names()) == []
+    assert set(mapping.list_contexts()) >= {"gameplay", "tactical"}
+    assert mapping.get_context() == "gameplay"
 
 
 def test_determinism_and_full_state() -> None:
@@ -41,8 +43,10 @@ def test_determinism_and_full_state() -> None:
         ActionState(forward=1.0),
         ActionState(forward=1.0, right=0.5, held=frozenset({"sprint"})),
         ActionState(look_yaw=0.25, pressed=frozenset({"distract"})),
+        ActionState(pressed=frozenset({"crouch"})),
         ActionState(pressed=frozenset({"scan"})),
         ActionState(pressed=frozenset({"cloak"})),
+        ActionState(pressed=frozenset({"emp"})),
         ActionState(pressed=frozenset({"jump"})),
         ActionState(forward=1.0, look_pitch=-0.1),
     ] * 2
@@ -76,9 +80,9 @@ def test_raycast_crosshair_flips_switch() -> None:
     assert sim.gate_open
 
 
-def test_pulse_scanner_cloak_and_floor_cycling() -> None:
+def test_pulse_scanner_cloak_and_in_place_floor_cycling() -> None:
     game = VaultBreakGame(seed=42, skip_intro=True, persist=False)
-    game.build_scene()
+    scene_before = game.build_scene()
 
     game.update(FIXED_STEP, ActionState(pressed=frozenset({"scan"})))
     assert game.sim.scan_timer > 0.0
@@ -91,13 +95,52 @@ def test_pulse_scanner_cloak_and_floor_cycling() -> None:
     assert game._scanner_tip_node is not None
     assert game._scanner_tip_node.material == game._mat_tip_cloaked
 
-    assert game.sim.floor == 1
-    game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
-    assert game.sim.floor == 2
-    game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
-    assert game.sim.floor == 3
-    game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
-    assert game.sim.floor == 1
+    for expected_floor in (2, 3, 4, 1):
+        game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
+        assert game.sim.floor == expected_floor
+        # Mutates Scene in-place so live Engine never renders a stale scene reference.
+        assert game.scene is scene_before
+
+    game.reset()
+    assert game.scene is scene_before
+
+
+def test_terminal_hack_emp_smoke_and_tactical_cam() -> None:
+    game = VaultBreakGame(seed=42, skip_intro=True, persist=False)
+    scene = game.build_scene()
+    lvl_node = scene.find_by_id("vault_level")
+    assert lvl_node is not None
+    mesh_before = lvl_node.mesh
+
+    tp = game.sim.level.world_center(
+        game.sim.level.terminal_cell, PLAYER_HALF.y + game.sim.controller.skin
+    )
+    game.sim.player = CharacterBody(
+        position=Vec3(tp.x, tp.y, tp.z + 2.5),
+        half_extents=PLAYER_HALF,
+        on_ground=True,
+    )
+    game.sim.player_yaw = 0.0
+    game.sim.player_pitch = -0.15
+
+    game.update(FIXED_STEP, ActionState())
+    assert game._crosshair_label() == "(F) HACK TERMINAL"
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"interact"})))
+    assert game.sim.terminal_hacked is True
+    assert game.sim.level.secret_opened is True
+    assert lvl_node.mesh is not mesh_before
+
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"crouch", "emp"})))
+    assert game.sim.crouching is True
+    for _ in range(35):
+        game.update(FIXED_STEP, ActionState())
+    assert game.sim.smoke_cloud is not None
+    assert all(node.visible for node in game._smoke_nodes)
+
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"tactical_cam"})))
+    assert game.tactical_cam is True
+    assert game.camera_rig is not None and game.camera_rig.root.visible is False
+    assert scene.camera.position.y > 15.0
 
 
 def test_intro_camera_path_and_skip() -> None:
@@ -124,6 +167,7 @@ def test_ui_actions_and_hud_drawing() -> None:
         "restart_heist",
         "next_floor",
         "cycle_difficulty",
+        "toggle_tactical_cam",
         "skip_intro_flyover",
         "toggle_minimap",
         "toggle_music",
@@ -149,6 +193,9 @@ def test_ui_actions_and_hud_drawing() -> None:
     assert game.audio.music_enabled is True
     items["toggle_music"].handler()
     assert game.audio.music_enabled is False
+
+    items["toggle_tactical_cam"].handler()
+    assert game.tactical_cam is True
 
     assert game.difficulty == "standard"
     items["cycle_difficulty"].handler()

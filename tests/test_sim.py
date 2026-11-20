@@ -1,4 +1,4 @@
-"""Unit tests for VaultBreak multi-floor levels, stealth mechanics, and determinism."""
+"""Unit tests for VaultBreak 4-floor levels, stealth mechanics, gadgets, and determinism."""
 
 from __future__ import annotations
 
@@ -14,20 +14,26 @@ from keystone.replay import FIXED_STEP
 from keystone.testing import STATE_SECTIONS, full_state_hash
 
 from vaultbreak.bot import HeistBot
-from vaultbreak.level import build_vault_level, is_laser_active
+from vaultbreak.level import build_vault_level, is_laser_active, platform_pose_and_velocity
 from vaultbreak.sim import PLAYER_HALF, VaultSim
 
 
-def test_all_three_floors_reachability_and_validation() -> None:
-    for floor in (1, 2, 3):
+def test_all_four_floors_reachability_and_validation() -> None:
+    for floor in (1, 2, 3, 4):
         level = build_vault_level(floor)
         assert not level.nav_grid_locked.is_open(level.gate_cell)
         assert level.nav_grid_open.is_open(level.gate_cell)
         assert find_path(level.nav_grid_locked, level.player_spawn, level.switch_cell).found
+        assert find_path(level.nav_grid_locked, level.player_spawn, level.terminal_cell).found
         assert find_path(level.nav_grid_locked, level.player_spawn, level.relic_cells[0]).found
         assert find_path(level.nav_grid_locked, level.player_spawn, level.relic_cells[1]).found
         assert not find_path(level.nav_grid_locked, level.player_spawn, level.relic_cells[2]).found
         assert find_path(level.nav_grid_open, level.player_spawn, level.relic_cells[2]).found
+        assert not level.nav_grid_locked.is_open(level.secret_wall_cell)
+        breached = level.with_secret_opened()
+        assert breached.secret_opened is True
+        assert breached.nav_grid_locked.is_open(level.secret_wall_cell)
+        assert find_path(breached.nav_grid_locked, level.player_spawn, level.relic_cells[2]).found
         for gold_cell in level.gold_cells:
             assert level.nav_grid_locked.is_open(gold_cell)
         for laser in level.lasers:
@@ -63,6 +69,103 @@ def test_player_grounding_wall_collision_step_up_and_jump() -> None:
     sim.step(FIXED_STEP, ActionState(pressed=frozenset({"jump"})))
     assert not sim.player.on_ground
     assert sim.player.velocity.y > 0.0
+
+
+def test_crouch_stealth_and_moving_platform_carry() -> None:
+    sim = VaultSim(seed=19)
+    stand_eye = sim.eye_position().y
+    sim.step(FIXED_STEP, ActionState(pressed=frozenset({"crouch"})))
+    assert sim.crouching is True
+    assert sim.eye_position().y < stand_eye - 0.4
+
+    # Place player standing on the moving shuttle platform and verify horizontal carry.
+    plat_pos, _ = platform_pose_and_velocity(sim.level.platform, sim.time)
+    plat_top = plat_pos.y + sim.level.platform.half_extents.y
+    sim.player = CharacterBody(
+        position=Vec3(plat_pos.x, plat_top + PLAYER_HALF.y + sim.controller.skin, plat_pos.z),
+        half_extents=PLAYER_HALF,
+        on_ground=True,
+    )
+    start_x = sim.player.position.x
+    for _ in range(25):
+        sim.step(FIXED_STEP, ActionState())
+    assert sim.on_platform is True
+    assert sim.player.position.x > start_x + 0.15
+
+
+def test_emp_sphere_bounce_smoke_occlusion_and_terminal_hack() -> None:
+    sim = VaultSim(seed=42)
+    sentinel = sim.sentinels[0]
+    sentinel.yaw = -math.pi * 0.5
+    s_pos = sentinel.position
+
+    # Place player in front of sentinel along open corridor and launch EMP.
+    sim.player = CharacterBody(
+        position=Vec3(s_pos.x - 3.6, PLAYER_HALF.y + sim.controller.skin, s_pos.z),
+        half_extents=PLAYER_HALF,
+        on_ground=True,
+    )
+    sim.player_yaw = math.pi * 0.5  # Look +X toward sentinel
+    sim.step(FIXED_STEP, ActionState(pressed=frozenset({"emp"})))
+    assert "emp_launched" in sim.events
+    assert sim.emp_orb is not None
+
+    detonated = False
+    for _ in range(45):
+        sim.step(FIXED_STEP, ActionState())
+        if "emp_detonated" in sim.events:
+            detonated = True
+            break
+    assert detonated is True
+    assert sim.smoke_cloud is not None
+    assert sentinel.stun_timer > 0.0
+
+    # Smoke ray_sphere blocks sentinel line-of-sight when positioned between sentinel & target.
+    sim.smoke_cloud.center = Vec3(s_pos.x - 1.8, 1.1, s_pos.z)
+    sim.smoke_cloud.radius = 1.6
+    assert (
+        sim._has_line_of_sight(
+            Vec3(s_pos.x, 1.35, s_pos.z),
+            Vec3(s_pos.x - 4.0, 1.35, s_pos.z),
+            max_range=8.0,
+        )
+        is False
+    )
+
+    # Hack Security Terminal -> breaches secret wall & disables all cameras.
+    term_pos = sim.level.world_center(sim.level.terminal_cell, PLAYER_HALF.y + sim.controller.skin)
+    sim.player = CharacterBody(position=term_pos, half_extents=PLAYER_HALF, on_ground=True)
+    sim.step(FIXED_STEP, ActionState(pressed=frozenset({"interact"})))
+    assert "terminal_hacked" in sim.events
+    assert sim.terminal_hacked is True
+    assert sim.level.secret_opened is True
+    assert all(cam.disabled_timer > 0.0 for cam in sim.cameras)
+
+
+def test_sweeping_security_camera_detects_player() -> None:
+    sim = VaultSim(seed=42, floor=1, difficulty="standard")
+    cam = sim.cameras[0]
+    cam.spec = cam.spec.__class__(
+        name=cam.spec.name,
+        cell=cam.spec.cell,
+        base_yaw=math.pi,
+        sweep_rad=0.0,
+        sweep_speed=0.0,
+        sight_range=8.0,
+    )
+    cam_pos = sim.camera_world_position(cam)
+    sim.player = CharacterBody(
+        position=Vec3(cam_pos.x, PLAYER_HALF.y + sim.controller.skin, cam_pos.z + 3.0),
+        half_extents=PLAYER_HALF,
+        on_ground=True,
+    )
+    alerted = False
+    for _ in range(90):
+        sim.step(FIXED_STEP, ActionState())
+        if any(evt.startswith("camera_alert:") for evt in sim.events):
+            alerted = True
+            break
+    assert alerted is True
 
 
 def test_directional_vision_cone_and_suspicion_ramp() -> None:
@@ -148,8 +251,8 @@ def test_lasers_gold_abilities_and_ghost_rank() -> None:
     assert ghost_sim.rank == "S"
 
 
-@pytest.mark.parametrize("floor", [1, 2, 3])
-def test_heist_bot_escapes_all_three_floors(floor: int) -> None:
+@pytest.mark.parametrize("floor", [1, 2, 3, 4])
+def test_heist_bot_escapes_all_four_floors(floor: int) -> None:
     sim = VaultSim(seed=42, floor=floor, difficulty="standard")
     bot = HeistBot()
     for _ in range(3600):
@@ -166,14 +269,16 @@ def test_full_state_sections_and_replay_determinism() -> None:
     actions = [
         ActionState(forward=1.0),
         ActionState(forward=1.0, right=0.5, held=frozenset({"sprint"})),
+        ActionState(pressed=frozenset({"crouch"})),
         ActionState(pressed=frozenset({"scan"})),
         ActionState(pressed=frozenset({"cloak"})),
+        ActionState(pressed=frozenset({"emp"})),
         ActionState(pressed=frozenset({"distract"})),
         ActionState(look_yaw=0.2, forward=1.0),
     ]
-    sim_a = VaultSim(seed=42, floor=2, difficulty="phantom")
-    sim_b = VaultSim(seed=42, floor=2, difficulty="phantom")
-    for idx in range(36):
+    sim_a = VaultSim(seed=42, floor=4, difficulty="phantom")
+    sim_b = VaultSim(seed=42, floor=4, difficulty="phantom")
+    for idx in range(40):
         act = actions[idx % len(actions)]
         sim_a.step(FIXED_STEP, act)
         sim_b.step(FIXED_STEP, act)
@@ -182,6 +287,7 @@ def test_full_state_sections_and_replay_determinism() -> None:
     assert tuple(full_a.keys()) == STATE_SECTIONS
     assert "scan" in full_a["cooldowns"]
     assert "cloak" in full_a["cooldowns"]
+    assert "emp" in full_a["cooldowns"]
     assert sim_a.snapshot() == sim_b.snapshot()
     assert full_a == sim_b.full_state()
     assert full_state_hash(sim_a) == full_state_hash(sim_b)

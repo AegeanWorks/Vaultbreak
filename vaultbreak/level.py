@@ -1,9 +1,9 @@
-"""Multi-floor VaultBreak dungeon floorplans, TileMaps, lasers, and NavGrids."""
+"""Multi-floor VaultBreak dungeon floorplans, TileMaps, lasers, cameras, platforms, and NavGrids."""
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from keystone.errors import KeystoneError
 from keystone.math3d import Vec3
@@ -16,7 +16,7 @@ TILE_SIZE = 2.0
 WALL_HEIGHT = 3.2
 MAP_ORIGIN = Vec3(0.0, 0.0, 0.0)
 RELIC_NAMES = ("Golden Idol", "Azure Prism", "Crimson Core")
-MAX_FLOOR = 3
+MAX_FLOOR = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +82,41 @@ def is_laser_active(laser: LaserBarrier, sim_time: float) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
+class SecurityCameraSpec:
+    """Wall-mounted sweeping vault security camera definition."""
+
+    name: str
+    cell: Cell
+    base_yaw: float
+    sweep_rad: float = 0.72
+    sweep_speed: float = 0.85
+    sight_range: float = 8.0
+
+
+@dataclass(frozen=True, slots=True)
+class MovingPlatformSpec:
+    """Shuttle hover platform carrying the player across open vault halls."""
+
+    name: str
+    start: Vec3
+    end: Vec3
+    half_extents: Vec3 = Vec3(0.85, 0.12, 0.85)
+    period: float = 6.0
+
+
+def platform_pose_and_velocity(spec: MovingPlatformSpec, sim_time: float) -> tuple[Vec3, Vec3]:
+    """Return deterministic ``(center, velocity)`` of ``spec`` at ``sim_time``."""
+    if spec.period <= 0.0:
+        return spec.start, Vec3()
+    omega = math.tau / spec.period
+    phase = omega * sim_time
+    blend = 0.5 - 0.5 * math.cos(phase)
+    d_blend = 0.5 * omega * math.sin(phase)
+    delta = spec.end - spec.start
+    return spec.start + delta * blend, delta * d_blend
+
+
+@dataclass(frozen=True, slots=True)
 class _FloorSpec:
     floor: int
     name: str
@@ -90,6 +125,10 @@ class _FloorSpec:
     gold_cells: tuple[Cell, ...]
     laser_specs: tuple[tuple[Cell, str, float, float, float], ...]
     arch_cells: tuple[Cell, ...]
+    terminal_cell: Cell
+    secret_wall_cell: Cell
+    cameras: tuple[SecurityCameraSpec, ...]
+    platform: MovingPlatformSpec
     floor_color: Vec3
     wall_color: Vec3
 
@@ -122,6 +161,18 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
             ((13, 4), "x", 2.2, 2.0, 1.1),
         ),
         arch_cells=((1, 4), (13, 4), (8, 4)),
+        terminal_cell=(3, 7),
+        secret_wall_cell=(5, 2),
+        cameras=(
+            SecurityCameraSpec("cam_west", (5, 4), math.pi, sweep_rad=0.68, sweep_speed=0.8),
+            SecurityCameraSpec("cam_east", (10, 4), math.pi, sweep_rad=0.68, sweep_speed=0.95),
+        ),
+        platform=MovingPlatformSpec(
+            "central_shuttle",
+            Vec3(13.4, 0.12, 15.0),
+            Vec3(18.6, 0.12, 15.0),
+            period=6.0,
+        ),
         floor_color=Vec3(0.14, 0.16, 0.21),
         wall_color=Vec3(0.32, 0.36, 0.44),
     ),
@@ -154,6 +205,18 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
             ((14, 4), "x", 2.0, 2.2, 0.8),
         ),
         arch_cells=((1, 4), (8, 4), (13, 4)),
+        terminal_cell=(12, 6),
+        secret_wall_cell=(5, 2),
+        cameras=(
+            SecurityCameraSpec("cam_west", (4, 4), math.pi, sweep_rad=0.65, sweep_speed=0.85),
+            SecurityCameraSpec("cam_east", (11, 4), math.pi, sweep_rad=0.65, sweep_speed=1.0),
+        ),
+        platform=MovingPlatformSpec(
+            "gallery_shuttle",
+            Vec3(11.0, 0.12, 19.0),
+            Vec3(19.0, 0.12, 19.0),
+            period=6.4,
+        ),
         floor_color=Vec3(0.13, 0.17, 0.22),
         wall_color=Vec3(0.28, 0.36, 0.46),
     ),
@@ -187,8 +250,66 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
             ((7, 9), "z", 2.0, 2.0, 0.5),
         ),
         arch_cells=((1, 4), (8, 4), (13, 4)),
+        terminal_cell=(2, 7),
+        secret_wall_cell=(10, 2),
+        cameras=(
+            SecurityCameraSpec("cam_west", (5, 4), math.pi, sweep_rad=0.72, sweep_speed=0.9),
+            SecurityCameraSpec("cam_east", (10, 4), math.pi, sweep_rad=0.72, sweep_speed=1.05),
+        ),
+        platform=MovingPlatformSpec(
+            "obsidian_shuttle",
+            Vec3(11.0, 0.12, 13.0),
+            Vec3(19.0, 0.12, 13.0),
+            period=5.8,
+        ),
         floor_color=Vec3(0.11, 0.12, 0.17),
         wall_color=Vec3(0.24, 0.22, 0.34),
+    ),
+    4: _FloorSpec(
+        floor=4,
+        name="Grand Vault Core",
+        layout=(
+            "################",
+            "#....#....#....#",
+            "#.0..#..2.#..1.#",
+            "#.#..#....#..#.#",
+            "#..#####G####..#",
+            "#......A.......#",
+            "#.S..#....#..#.#",
+            "#....#..D.#....#",
+            "#.##........##.#",
+            "#..............#",
+            "#E.....P.......#",
+            "################",
+        ),
+        patrol_routes=(
+            ((1, 5), (4, 5), (4, 9), (1, 9)),
+            ((6, 5), (9, 5), (9, 8), (6, 8)),
+            ((11, 5), (14, 5), (14, 9), (11, 9)),
+        ),
+        gold_cells=((1, 1), (14, 1), (1, 7), (10, 9), (14, 10)),
+        laser_specs=(
+            ((2, 4), "x", 2.0, 1.8, 0.0),
+            ((13, 4), "x", 2.0, 1.8, 0.9),
+            ((6, 6), "z", 2.1, 1.9, 0.4),
+            ((11, 7), "z", 2.1, 1.9, 1.3),
+        ),
+        arch_cells=((1, 4), (8, 4), (13, 4)),
+        terminal_cell=(12, 7),
+        secret_wall_cell=(5, 2),
+        cameras=(
+            SecurityCameraSpec("cam_west", (4, 4), math.pi, sweep_rad=0.68, sweep_speed=0.9),
+            SecurityCameraSpec("cam_center", (10, 4), math.pi, sweep_rad=0.68, sweep_speed=1.05),
+            SecurityCameraSpec("cam_east", (13, 8), 0.0, sweep_rad=0.62, sweep_speed=0.85),
+        ),
+        platform=MovingPlatformSpec(
+            "core_shuttle",
+            Vec3(11.0, 0.12, 19.0),
+            Vec3(21.0, 0.12, 19.0),
+            period=5.6,
+        ),
+        floor_color=Vec3(0.10, 0.13, 0.19),
+        wall_color=Vec3(0.30, 0.25, 0.38),
     ),
 }
 
@@ -234,6 +355,11 @@ class VaultLevel:
     gold_cells: tuple[Cell, ...]
     lasers: tuple[LaserBarrier, ...]
     arch_cells: tuple[Cell, ...]
+    terminal_cell: Cell
+    secret_wall_cell: Cell
+    secret_opened: bool
+    cameras: tuple[SecurityCameraSpec, ...]
+    platform: MovingPlatformSpec
     patrol_routes: tuple[tuple[Cell, ...], ...]
     nav_grid_locked: NavGrid
     nav_grid_open: NavGrid
@@ -273,6 +399,37 @@ class VaultLevel:
             return self.player_spawn
         return best
 
+    def with_secret_opened(self) -> VaultLevel:
+        """Return a copy of this level with ``secret_wall_cell`` breached via ``TileMap.with_cell``."""
+        if self.secret_opened:
+            return self
+        new_tilemap = self.tilemap.with_cell(self.secret_wall_cell, False)
+        new_walls = new_tilemap.colliders()
+        nav_locked = grid_from_boxes(
+            self.width,
+            self.height,
+            (*new_walls, self.gate_box),
+            cell_size=self.tile_size,
+            origin=self.origin,
+            clearance=0.35,
+        )
+        nav_open = grid_from_boxes(
+            self.width,
+            self.height,
+            new_walls,
+            cell_size=self.tile_size,
+            origin=self.origin,
+            clearance=0.35,
+        )
+        return replace(
+            self,
+            tilemap=new_tilemap,
+            wall_boxes=new_walls,
+            secret_opened=True,
+            nav_grid_locked=nav_locked,
+            nav_grid_open=nav_open,
+        )
+
     def static_colliders(self, *, gate_open: bool) -> tuple[AABB, ...]:
         """Return world AABBs for floor, dais, walls, and locked gate."""
         boxes = (self.floor_box, self.dais_box, *self.wall_boxes)
@@ -282,7 +439,7 @@ class VaultLevel:
 
 
 def build_vault_level(floor: int = 1) -> VaultLevel:
-    """Parse floor ``1..3`` into a validated ``VaultLevel``."""
+    """Parse floor ``1..4`` into a validated ``VaultLevel``."""
     if isinstance(floor, bool) or not isinstance(floor, int) or floor not in _FLOOR_SPECS:
         raise KeystoneError(
             f"invalid VaultBreak floor {floor!r}",
@@ -402,6 +559,11 @@ def build_vault_level(floor: int = 1) -> VaultLevel:
         gold_cells=spec.gold_cells,
         lasers=tuple(lasers),
         arch_cells=spec.arch_cells,
+        terminal_cell=spec.terminal_cell,
+        secret_wall_cell=spec.secret_wall_cell,
+        secret_opened=False,
+        cameras=spec.cameras,
+        platform=spec.platform,
         patrol_routes=spec.patrol_routes,
         nav_grid_locked=nav_grid_locked,
         nav_grid_open=nav_grid_open,

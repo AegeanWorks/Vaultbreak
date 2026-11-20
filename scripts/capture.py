@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Capture deterministic headless VaultBreak screenshots, replay log, and theme WAV."""
+"""Capture deterministic headless VaultBreak v3 screenshots, replay log, and WAV loops."""
 
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -21,8 +22,8 @@ from keystone.replay import FIXED_STEP, CommandLog  # noqa: E402
 
 from vaultbreak.bot import HeistBot  # noqa: E402
 from vaultbreak.game import VaultBreakGame  # noqa: E402
-from vaultbreak.music import render_soundtrack  # noqa: E402
-from vaultbreak.sim import PLAYER_HALF  # noqa: E402
+from vaultbreak.music import render_alert_soundtrack, render_soundtrack  # noqa: E402
+from vaultbreak.sim import PLAYER_HALF, SmokeCloudState  # noqa: E402
 
 
 def export_bot_replay(out_path: Path, *, seed: int = 42, floor: int = 1) -> Path:
@@ -66,7 +67,8 @@ def capture_shot(
 ) -> None:
     """Drive VaultBreak headlessly and capture one PNG + optional JSON report."""
     skip_intro = mode != "intro"
-    game = VaultBreakGame(seed=seed, skip_intro=skip_intro, persist=False)
+    floor = 4 if mode == "floor4" else 1
+    game = VaultBreakGame(seed=seed, floor=floor, skip_intro=skip_intro, persist=False)
     engine = Engine(game, width=width, height=height, visible=False, ui=True)
     try:
         if mode == "intro":
@@ -127,6 +129,32 @@ def capture_shot(
             if game.sim.outcome != "escaped":
                 raise RuntimeError(f"HeistBot did not escape in victory capture: {game.sim.outcome!r}")
             game.update(FIXED_STEP, ActionState())
+        elif mode == "floor4":
+            for _ in range(30):
+                game.update(FIXED_STEP, ActionState())
+            tp = game.sim.level.world_center(
+                game.sim.level.terminal_cell, PLAYER_HALF.y + game.sim.controller.skin
+            )
+            game.sim.player = CharacterBody(
+                position=Vec3(tp.x + 2.2, tp.y, tp.z),
+                half_extents=PLAYER_HALF,
+                on_ground=True,
+            )
+            game.sim.player_yaw = -math.pi * 0.5
+            game.sim.player_pitch = -0.15
+            game.sim.crouching = True
+            game.sim.smoke_cloud = SmokeCloudState(
+                center=Vec3(tp.x - 1.6, 1.0, tp.z - 0.8), radius=3.2, timer=3.8
+            )
+            game.particles.burst("decoy", 16, origin=game.sim.smoke_cloud.center)
+            game.update(FIXED_STEP, ActionState())
+        elif mode == "tactical":
+            bot = HeistBot()
+            for _ in range(90):
+                if game.sim.outcome != "active":
+                    break
+                game.update(FIXED_STEP, bot.next_action(game.sim))
+            game.update(FIXED_STEP, ActionState(pressed=frozenset({"tactical_cam"})))
         else:
             raise ValueError(f"unknown capture mode: {mode!r}")
 
@@ -139,13 +167,15 @@ def capture_shot(
 
 
 def capture_all_evidence(evidence_dir: Path | None = None) -> list[Path]:
-    """Generate the standard VaultBreak v2 evidence suite under ``evidence/``."""
+    """Generate the standard VaultBreak v3 evidence suite under ``evidence/``."""
     target_dir = evidence_dir if evidence_dir is not None else PROJECT_DIR / "evidence"
     specs = (
         ("intro", "vaultbreak-intro"),
         ("gameplay", "vaultbreak-gameplay"),
         ("sanctum", "vaultbreak-sanctum-open"),
         ("victory", "vaultbreak-victory"),
+        ("floor4", "vaultbreak-floor4-core"),
+        ("tactical", "vaultbreak-tactical-cam"),
     )
     written: list[Path] = []
     for mode, stem in specs:
@@ -156,6 +186,7 @@ def capture_all_evidence(evidence_dir: Path | None = None) -> list[Path]:
         written.append(rep)
     written.append(export_bot_replay(target_dir / "bot_escape_replay.json", seed=42))
     written.append(render_soundtrack(target_dir / "vaultbreak-theme.wav", seed=42))
+    written.append(render_alert_soundtrack(target_dir / "vaultbreak-alert.wav", seed=42))
     return written
 
 
@@ -163,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=("all", "intro", "gameplay", "sanctum", "victory"),
+        choices=("all", "intro", "gameplay", "sanctum", "victory", "floor4", "tactical"),
         default="all",
         help="which evidence scenario to capture",
     )
