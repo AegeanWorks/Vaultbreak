@@ -3,8 +3,8 @@
   "active_task": {
     "task_id": "vaultbreak-testbed-v1",
     "last_phase": "phase 4",
-    "active_phase": 4,
-    "status": "in_progress",
+    "active_phase": 5,
+    "status": "completed",
     "updated_at": 1795203627.2261655,
     "owner": "antigravity:1",
     "lease_until": 1795210827.2261655,
@@ -15,7 +15,10 @@
         "name": "vaultbreak",
         "path": "projects/vaultbreak"
       }
-    ]
+    ],
+    "completed_at": 1795203775.903885,
+    "completed_head": "4b1ebdb91012493388e0d2f985080b23b59b5cb2",
+    "completed_tree": "102b143b5cf0913725779cbb7ac451da41a08ab7"
   },
   "checkpoints": [
     {
@@ -127,6 +130,23 @@
           "path": "projects/vaultbreak"
         }
       ]
+    },
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'vaultbreak-testbed-v1' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795203775.995902,
+      "timestamp_str": "2026-11-20 22:42:55",
+      "agent": "antigravity:1",
+      "head": "4b1ebdb91012493388e0d2f985080b23b59b5cb2",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
     }
   ]
 }
