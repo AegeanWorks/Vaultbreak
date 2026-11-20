@@ -1,0 +1,116 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "VaultBreak procedural glTF"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "vault_guardian_base",
+      "mesh": 0,
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "vault_guardian_crest",
+      "mesh": 0,
+      "translation": [
+        0.0,
+        0.92,
+        0.0
+      ],
+      "scale": [
+        0.48,
+        0.48,
+        0.48
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "guardian_bronze",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.88,
+          0.68,
+          0.24,
+          1.0
+        ],
+        "metallicFactor": 0.8,
+        "roughnessFactor": 0.28
+      },
+      "emissiveFactor": [
+        0.16,
+        0.11,
+        0.02
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "guardian_obelisk",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "indices": 1,
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "data:application/octet-stream;base64,CtejvgAAAAAK16O+CtejPgAAAAAK16O+CtejPgAAAAAK16M+CtejvgAAAAAK16M+7FE4vuxROD/sUTi+7FE4PuxROD/sUTi+7FE4PuxROD/sUTg+7FE4vuxROD/sUTg+AAAAAHE9ij8AAAAAAAACAAEAAAADAAIAAAABAAUAAAAFAAQAAQACAAYAAQAGAAUAAgADAAcAAgAHAAYAAwAAAAQAAwAEAAcABAAFAAgABQAGAAgABgAHAAgABwAEAAgA",
+      "byteLength": 192
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 108,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 108,
+      "byteLength": 84,
+      "target": 34963
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 9,
+      "type": "VEC3",
+      "min": [
+        -0.32,
+        0.0,
+        -0.32
+      ],
+      "max": [
+        0.32,
+        1.08,
+        0.32
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 42,
+      "type": "SCALAR"
+    }
+  ]
+}

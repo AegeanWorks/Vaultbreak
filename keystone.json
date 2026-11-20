@@ -1,9 +1,10 @@
 {
   "assets": [
     "assets/relic_pedestal.obj",
-    "assets/vault_tile.png"
+    "assets/vault_tile.png",
+    "assets/vault_guardian.gltf"
   ],
-  "description": "3D relic heist game and live subsystem testbed for the Keystone 3D engine.",
+  "description": "3D stealth relic heist and live Keystone Engine testbed: 3 floors, vision cones, lasers, glTF/skinning, BlendSpace1D, RootMotion, and replays.",
   "game": "vaultbreak.game:VaultBreakGame",
   "name": "vaultbreak",
   "schema": 2,

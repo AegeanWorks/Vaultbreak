@@ -1,0 +1,2716 @@
+{
+  "fx": {
+    "alive": 0,
+    "drawn": 6,
+    "enabled": true
+  },
+  "hash": "a2635a8c7a61917364a63b9fd598fd58",
+  "image": {
+    "height": 270,
+    "path": "C:/Users/Yunus-Emre/Desktop/portable_agent_kit/projects/vaultbreak/evidence/route-proof/0001-overlook.png",
+    "png_sha256": "2b7fb449f9e0400b60c16f8af412034283e362743572e2a5ab5134ccf9ae3590",
+    "rgba_sha256": "8e6b501de2783ab8bb8053dd0d716d54ab647abe2d980bf2855703ffa3f4a29d",
+    "width": 480
+  },
+  "scene": {
+    "bloom": {
+      "enabled": true
+    },
+    "camera": {
+      "far": 1000.0,
+      "fov_y": 63.96666666666667,
+      "near": 0.1,
+      "pitch": -0.6742,
+      "position": [
+        15.874,
+        10.886,
+        21.458
+      ],
+      "yaw": -0.163
+    },
+    "color": {
+      "enabled": true
+    },
+    "culling": {
+      "enabled": true
+    },
+    "node_count": 62,
+    "nodes": [
+      {
+        "bbox": null,
+        "components": [],
+        "id": "root",
+        "layer": "default",
+        "name": "",
+        "parent": null,
+        "parent_id": null,
+        "screen": [
+          136.1,
+          81.1
+        ],
+        "tags": [],
+        "visible": true,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          53.34,
+          480.0,
+          270.0
+        ],
+        "components": [],
+        "id": "vault_level",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.92,
+            0.94,
+            0.98
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.65,
+          "shininess": 32.0,
+          "specular": 0.25,
+          "texture": {
+            "height": 64,
+            "name": "vault_tile",
+            "sha256": "171447e1e8ac3a887c9fe8291185fb0891d05a337421915c6ac059492e0e49ee",
+            "width": 64
+          }
+        },
+        "name": "vault_level",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          136.1,
+          81.1
+        ],
+        "tags": [
+          "tilemap",
+          "world"
+        ],
+        "triangles": 1134,
+        "visible": true,
+        "world": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "bbox": [
+          81.18,
+          92.17,
+          124.82,
+          132.1
+        ],
+        "components": [],
+        "id": "archway_0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.48,
+            0.52,
+            0.62
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.45,
+          "roughness": 0.4,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "archway_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          111.91,
+          129.33
+        ],
+        "tags": [
+          "archway",
+          "world"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          3.0,
+          0.0,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          92.28,
+          95.75,
+          104.46,
+          104.68
+        ],
+        "components": [],
+        "id": "arch_lamp_0",
+        "layer": "default",
+        "name": "arch_lamp_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          98.44,
+          100.26
+        ],
+        "sprite": {
+          "alpha": 0.8,
+          "color": [
+            0.45,
+            0.85,
+            1.0
+          ],
+          "size": 0.35
+        },
+        "tags": [
+          "fx",
+          "lamp"
+        ],
+        "visible": true,
+        "world": [
+          3.0,
+          2.75,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          409.85,
+          121.96,
+          478.56,
+          167.25
+        ],
+        "components": [],
+        "id": "archway_1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.48,
+            0.52,
+            0.62
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.45,
+          "roughness": 0.4,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "archway_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          427.49,
+          163.24
+        ],
+        "tags": [
+          "archway",
+          "world"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          27.0,
+          0.0,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          442.11,
+          126.75,
+          461.75,
+          136.9
+        ],
+        "components": [],
+        "id": "arch_lamp_1",
+        "layer": "default",
+        "name": "arch_lamp_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          451.74,
+          131.89
+        ],
+        "sprite": {
+          "alpha": 0.8,
+          "color": [
+            0.45,
+            0.85,
+            1.0
+          ],
+          "size": 0.35
+        },
+        "tags": [
+          "fx",
+          "lamp"
+        ],
+        "visible": true,
+        "world": [
+          27.0,
+          2.75,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          267.6,
+          108.03,
+          303.92,
+          150.98
+        ],
+        "components": [],
+        "id": "archway_2",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.48,
+            0.52,
+            0.62
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.45,
+          "roughness": 0.4,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "archway_2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          281.65,
+          147.57
+        ],
+        "tags": [
+          "archway",
+          "world"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          17.0,
+          0.0,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          280.69,
+          112.24,
+          292.65,
+          121.86
+        ],
+        "components": [],
+        "id": "arch_lamp_2",
+        "layer": "default",
+        "name": "arch_lamp_2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          286.56,
+          117.11
+        ],
+        "sprite": {
+          "alpha": 0.8,
+          "color": [
+            0.45,
+            0.85,
+            1.0
+          ],
+          "size": 0.35
+        },
+        "tags": [
+          "fx",
+          "lamp"
+        ],
+        "visible": true,
+        "world": [
+          17.0,
+          2.75,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          214.8,
+          230.06,
+          256.95,
+          270.0
+        ],
+        "components": [],
+        "id": "dais",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.42,
+            0.45,
+            0.52
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.2,
+          "roughness": 0.55,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "dais",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          237.05,
+          251.9
+        ],
+        "tags": [
+          "dais",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          15.0,
+          0.175,
+          17.0
+        ]
+      },
+      {
+        "bbox": [
+          268.79,
+          108.41,
+          302.43,
+          150.98
+        ],
+        "components": [],
+        "id": "security_gate",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.75,
+            0.2,
+            0.22
+          ],
+          "emissive": [
+            0.45,
+            0.08,
+            0.08
+          ],
+          "metallic": 0.65,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "security_gate",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          284.37,
+          130.68
+        ],
+        "tags": [
+          "gate",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          17.0,
+          1.6,
+          9.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "banner_root",
+        "layer": "default",
+        "name": "banner_root",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          262.79,
+          122.58
+        ],
+        "tags": [
+          "banner",
+          "world"
+        ],
+        "visible": true,
+        "world": [
+          15.48,
+          2.88,
+          10.08
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "banner_tip",
+        "layer": "default",
+        "name": "banner_tip",
+        "parent": "banner_root",
+        "parent_id": "banner_root",
+        "screen": [
+          262.04,
+          131.86
+        ],
+        "tags": [],
+        "visible": true,
+        "world": [
+          15.48,
+          2.13,
+          10.08
+        ]
+      },
+      {
+        "bbox": [
+          255.04,
+          121.97,
+          269.38,
+          144.29
+        ],
+        "components": [],
+        "id": "sanctum_banner",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.72,
+            0.16,
+            0.24
+          ],
+          "emissive": [
+            0.24,
+            0.04,
+            0.08
+          ],
+          "metallic": 0.0,
+          "roughness": 0.65,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sanctum_banner",
+        "parent": "banner_root",
+        "parent_id": "banner_root",
+        "screen": [
+          262.79,
+          122.58
+        ],
+        "tags": [],
+        "triangles": 10,
+        "visible": true,
+        "world": [
+          15.48,
+          2.88,
+          10.08
+        ]
+      },
+      {
+        "bbox": [
+          480.0,
+          270.0,
+          480.0,
+          270.0
+        ],
+        "components": [],
+        "id": "security_switch",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.24,
+            0.28,
+            0.36
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.6,
+          "roughness": 0.35,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "security_switch",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          538.36,
+          299.61
+        ],
+        "tags": [
+          "interactive",
+          "switch"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          27.0,
+          0.55,
+          17.0
+        ]
+      },
+      {
+        "bbox": [
+          480.0,
+          270.0,
+          480.0,
+          270.0
+        ],
+        "components": [],
+        "id": "switch_indicator",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.2,
+            0.9,
+            0.95
+          ],
+          "emissive": [
+            0.18,
+            0.72,
+            0.8
+          ],
+          "metallic": 0.0,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "switch_indicator",
+        "parent": "security_switch",
+        "parent_id": "security_switch",
+        "screen": [
+          554.94,
+          293.72
+        ],
+        "tags": [
+          "interactive",
+          "switch"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          27.0,
+          1.265,
+          17.0
+        ]
+      },
+      {
+        "bbox": [
+          268.97,
+          180.28,
+          292.44,
+          201.97
+        ],
+        "components": [],
+        "id": "alarm_pad",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.88,
+            0.42,
+            0.14
+          ],
+          "emissive": [
+            0.35,
+            0.12,
+            0.03
+          ],
+          "metallic": 0.0,
+          "roughness": 0.4,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "alarm_pad",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          280.8,
+          190.64
+        ],
+        "tags": [
+          "hazard",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          17.0,
+          0.03,
+          13.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "extraction_pad",
+        "layer": "default",
+        "name": "extraction_pad",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -71.63,
+          305.14
+        ],
+        "tags": [
+          "extraction",
+          "world"
+        ],
+        "visible": true,
+        "world": [
+          3.0,
+          0.03,
+          21.0
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          270.0,
+          0.0,
+          270.0
+        ],
+        "components": [],
+        "id": "extraction_ring",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.24,
+            0.92,
+            0.52
+          ],
+          "emissive": [
+            0.16,
+            0.65,
+            0.34
+          ],
+          "metallic": 0.0,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "extraction_ring",
+        "parent": "extraction_pad",
+        "parent_id": "extraction_pad",
+        "screen": [
+          -72.08,
+          305.0
+        ],
+        "tags": [],
+        "triangles": 80,
+        "visible": true,
+        "world": [
+          3.0,
+          0.05,
+          21.0
+        ]
+      },
+      {
+        "bbox": [
+          117.6,
+          117.1,
+          125.33,
+          131.16
+        ],
+        "components": [],
+        "id": "laser_post_0_a",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.26,
+            0.32
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.75,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "laser_post_0_a",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          121.57,
+          124.28
+        ],
+        "tags": [
+          "laser",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          4.12,
+          0.65,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          138.31,
+          119.15,
+          145.1,
+          133.3
+        ],
+        "components": [],
+        "id": "laser_post_0_b",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.26,
+            0.32
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.75,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "laser_post_0_b",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          141.79,
+          126.37
+        ],
+        "tags": [
+          "laser",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          5.88,
+          0.65,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          119.82,
+          120.54,
+          141.12,
+          124.01
+        ],
+        "components": [],
+        "id": "laser_beam_0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.16,
+            0.18
+          ],
+          "emissive": [
+            0.95,
+            0.12,
+            0.12
+          ],
+          "metallic": 0.0,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "laser_beam_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          130.43,
+          122.26
+        ],
+        "tags": [
+          "hazard",
+          "laser"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          5.0,
+          0.95,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          412.35,
+          147.21,
+          424.98,
+          162.47
+        ],
+        "components": [],
+        "id": "laser_post_1_a",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.26,
+            0.32
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.75,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "laser_post_1_a",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          418.47,
+          155.02
+        ],
+        "tags": [
+          "laser",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          26.12,
+          0.65,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          440.07,
+          150.13,
+          454.72,
+          165.48
+        ],
+        "components": [],
+        "id": "laser_post_1_b",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.26,
+            0.32
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.75,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "laser_post_1_b",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          447.16,
+          157.99
+        ],
+        "tags": [
+          "laser",
+          "world"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          27.88,
+          0.65,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          420.17,
+          150.95,
+          450.6,
+          155.6
+        ],
+        "components": [],
+        "id": "laser_beam_1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.16,
+            0.18
+          ],
+          "emissive": [
+            0.95,
+            0.12,
+            0.12
+          ],
+          "metallic": 0.0,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "laser_beam_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          435.21,
+          153.25
+        ],
+        "tags": [
+          "hazard",
+          "laser"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          27.0,
+          0.95,
+          9.0
+        ]
+      },
+      {
+        "bbox": [
+          132.15,
+          75.84,
+          138.18,
+          80.72
+        ],
+        "components": [],
+        "id": "decoy_beacon",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.3,
+            0.85,
+            1.0
+          ],
+          "emissive": [
+            0.35,
+            0.85,
+            1.0
+          ],
+          "metallic": 0.0,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "decoy_beacon",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          135.2,
+          78.28
+        ],
+        "tags": [
+          "decoy",
+          "fx"
+        ],
+        "triangles": 280,
+        "visible": false,
+        "world": [
+          0.0,
+          0.35,
+          0.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "relic_0",
+        "layer": "default",
+        "name": "relic_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          156.47,
+          106.67
+        ],
+        "tags": [
+          "interactive",
+          "relic"
+        ],
+        "visible": true,
+        "world": [
+          5.0,
+          0.0,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          146.16,
+          96.77,
+          164.44,
+          110.23
+        ],
+        "components": [],
+        "id": "relic_inst_0:relic_pedestal",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.42,
+            0.46,
+            0.54
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.25,
+          "roughness": 0.45,
+          "shininess": 32.0,
+          "specular": 0.4,
+          "texture": null
+        },
+        "name": "relic_pedestal",
+        "parent": "relic_0",
+        "parent_id": "relic_0",
+        "screen": [
+          156.47,
+          106.67
+        ],
+        "tags": [
+          "pedestal",
+          "relic"
+        ],
+        "triangles": 32,
+        "visible": true,
+        "world": [
+          5.0,
+          0.0,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          150.36,
+          93.05,
+          156.72,
+          99.63
+        ],
+        "components": [
+          "RelicBobComponent"
+        ],
+        "id": "relic_inst_0:relic_crystal",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.987,
+            0.815,
+            0.303
+          ],
+          "emissive": [
+            0.32,
+            0.22,
+            0.04
+          ],
+          "metallic": 0.78,
+          "roughness": 0.22,
+          "shininess": 99.84,
+          "specular": 0.85,
+          "texture": {
+            "height": 32,
+            "name": "relic_foil",
+            "sha256": "94e89a9393559cbfd797082a421ad64e52a777f6b5a067e86991643f49c378a4",
+            "width": 32
+          }
+        },
+        "name": "relic_crystal",
+        "parent": "relic_0",
+        "parent_id": "relic_0",
+        "screen": [
+          153.74,
+          96.91
+        ],
+        "tags": [
+          "pickup",
+          "relic"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          5.0,
+          1.056,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          146.37,
+          101.93,
+          165.94,
+          110.93
+        ],
+        "components": [],
+        "id": "relic_inst_0:relic_halo",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.78,
+            0.25
+          ],
+          "emissive": [
+            0.55,
+            0.42,
+            0.1
+          ],
+          "metallic": 0.0,
+          "roughness": 0.35,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "relic_halo",
+        "parent": "relic_0",
+        "parent_id": "relic_0",
+        "screen": [
+          156.37,
+          106.31
+        ],
+        "tags": [
+          "marker",
+          "relic"
+        ],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          5.0,
+          0.04,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          145.6,
+          86.51,
+          159.03,
+          97.6
+        ],
+        "components": [],
+        "id": "relic_sprite_0",
+        "layer": "default",
+        "name": "relic_sprite_0",
+        "parent": "relic_0",
+        "parent_id": "relic_0",
+        "screen": [
+          152.4,
+          92.13
+        ],
+        "sprite": {
+          "alpha": 0.88,
+          "color": [
+            1.0,
+            0.86,
+            0.32
+          ],
+          "size": 0.52
+        },
+        "tags": [],
+        "visible": true,
+        "world": [
+          5.0,
+          1.55,
+          5.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "relic_1",
+        "layer": "default",
+        "name": "relic_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          403.26,
+          128.94
+        ],
+        "tags": [
+          "interactive",
+          "relic"
+        ],
+        "visible": true,
+        "world": [
+          27.0,
+          0.0,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          393.47,
+          117.46,
+          418.17,
+          133.71
+        ],
+        "components": [],
+        "id": "relic_inst_1:relic_pedestal",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.42,
+            0.46,
+            0.54
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.25,
+          "roughness": 0.45,
+          "shininess": 32.0,
+          "specular": 0.4,
+          "texture": null
+        },
+        "name": "relic_pedestal",
+        "parent": "relic_1",
+        "parent_id": "relic_1",
+        "screen": [
+          403.26,
+          128.94
+        ],
+        "tags": [
+          "pedestal",
+          "relic"
+        ],
+        "triangles": 32,
+        "visible": true,
+        "world": [
+          27.0,
+          0.0,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          404.43,
+          114.51,
+          414.64,
+          122.45
+        ],
+        "components": [
+          "RelicBobComponent"
+        ],
+        "id": "relic_inst_1:relic_crystal",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.28,
+            0.86,
+            1.0
+          ],
+          "emissive": [
+            0.18,
+            0.56,
+            0.82
+          ],
+          "metallic": 0.72,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "relic_crystal",
+        "parent": "relic_1",
+        "parent_id": "relic_1",
+        "screen": [
+          409.44,
+          118.47
+        ],
+        "tags": [
+          "pickup",
+          "relic"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          27.0,
+          1.056,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          391.66,
+          122.84,
+          416.16,
+          134.66
+        ],
+        "components": [],
+        "id": "relic_inst_1:relic_halo",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.78,
+            0.25
+          ],
+          "emissive": [
+            0.55,
+            0.42,
+            0.1
+          ],
+          "metallic": 0.0,
+          "roughness": 0.35,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "relic_halo",
+        "parent": "relic_1",
+        "parent_id": "relic_1",
+        "screen": [
+          403.49,
+          128.56
+        ],
+        "tags": [
+          "marker",
+          "relic"
+        ],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          27.0,
+          0.04,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          402.31,
+          107.08,
+          423.16,
+          119.33
+        ],
+        "components": [],
+        "id": "relic_sprite_1",
+        "layer": "default",
+        "name": "relic_sprite_1",
+        "parent": "relic_1",
+        "parent_id": "relic_1",
+        "screen": [
+          412.5,
+          113.3
+        ],
+        "sprite": {
+          "alpha": 0.88,
+          "color": [
+            0.32,
+            0.9,
+            1.0
+          ],
+          "size": 0.52
+        },
+        "tags": [],
+        "visible": true,
+        "world": [
+          27.0,
+          1.55,
+          5.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "relic_2",
+        "layer": "default",
+        "name": "relic_2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          282.26,
+          118.02
+        ],
+        "tags": [
+          "interactive",
+          "relic"
+        ],
+        "visible": true,
+        "world": [
+          17.0,
+          0.0,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          275.73,
+          107.32,
+          289.88,
+          122.18
+        ],
+        "components": [],
+        "id": "relic_inst_2:relic_pedestal",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.42,
+            0.46,
+            0.54
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.25,
+          "roughness": 0.45,
+          "shininess": 32.0,
+          "specular": 0.4,
+          "texture": null
+        },
+        "name": "relic_pedestal",
+        "parent": "relic_2",
+        "parent_id": "relic_2",
+        "screen": [
+          282.26,
+          118.02
+        ],
+        "tags": [
+          "pedestal",
+          "relic"
+        ],
+        "triangles": 32,
+        "visible": true,
+        "world": [
+          17.0,
+          0.0,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          280.92,
+          104.69,
+          286.68,
+          111.09
+        ],
+        "components": [
+          "RelicBobComponent"
+        ],
+        "id": "relic_inst_2:relic_crystal",
+        "layer": "interactive",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.98,
+            0.28,
+            0.3
+          ],
+          "emissive": [
+            0.68,
+            0.14,
+            0.14
+          ],
+          "metallic": 0.72,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "relic_crystal",
+        "parent": "relic_2",
+        "parent_id": "relic_2",
+        "screen": [
+          283.75,
+          107.87
+        ],
+        "tags": [
+          "pickup",
+          "relic"
+        ],
+        "triangles": 24,
+        "visible": true,
+        "world": [
+          17.0,
+          1.056,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          274.46,
+          112.61,
+          290.09,
+          123.0
+        ],
+        "components": [],
+        "id": "relic_inst_2:relic_halo",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.78,
+            0.25
+          ],
+          "emissive": [
+            0.55,
+            0.42,
+            0.1
+          ],
+          "metallic": 0.0,
+          "roughness": 0.35,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "relic_halo",
+        "parent": "relic_2",
+        "parent_id": "relic_2",
+        "screen": [
+          282.32,
+          117.65
+        ],
+        "tags": [
+          "marker",
+          "relic"
+        ],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          17.0,
+          0.04,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          277.65,
+          96.94,
+          291.62,
+          108.65
+        ],
+        "components": [],
+        "id": "relic_sprite_2",
+        "layer": "default",
+        "name": "relic_sprite_2",
+        "parent": "relic_2",
+        "parent_id": "relic_2",
+        "screen": [
+          284.49,
+          102.88
+        ],
+        "sprite": {
+          "alpha": 0.88,
+          "color": [
+            1.0,
+            0.34,
+            0.34
+          ],
+          "size": 0.52
+        },
+        "tags": [],
+        "visible": true,
+        "world": [
+          17.0,
+          1.55,
+          5.0
+        ]
+      },
+      {
+        "bbox": [
+          142.94,
+          91.09,
+          150.6,
+          96.21
+        ],
+        "components": [],
+        "id": "gold_stash_0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.84,
+            0.24
+          ],
+          "emissive": [
+            0.32,
+            0.22,
+            0.03
+          ],
+          "metallic": 0.85,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "gold_stash_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          147.35,
+          95.22
+        ],
+        "tags": [
+          "gold",
+          "loot"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          3.0,
+          0.0,
+          3.0
+        ]
+      },
+      {
+        "bbox": [
+          414.02,
+          112.99,
+          424.57,
+          119.34
+        ],
+        "components": [],
+        "id": "gold_stash_1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.84,
+            0.24
+          ],
+          "emissive": [
+            0.32,
+            0.22,
+            0.03
+          ],
+          "metallic": 0.85,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "gold_stash_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          418.06,
+          117.85
+        ],
+        "tags": [
+          "gold",
+          "loot"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          29.0,
+          0.0,
+          3.0
+        ]
+      },
+      {
+        "bbox": [
+          480.0,
+          270.0,
+          480.0,
+          270.0
+        ],
+        "components": [],
+        "id": "gold_stash_2",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.84,
+            0.24
+          ],
+          "emissive": [
+            0.32,
+            0.22,
+            0.03
+          ],
+          "metallic": 0.85,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "gold_stash_2",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          753.42,
+          511.49
+        ],
+        "tags": [
+          "gold",
+          "loot"
+        ],
+        "triangles": 36,
+        "visible": true,
+        "world": [
+          29.0,
+          0.0,
+          21.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "vault_guardian",
+        "layer": "default",
+        "name": "vault_guardian",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          -0.15,
+          246.14
+        ],
+        "tags": [
+          "gltf",
+          "world"
+        ],
+        "visible": true,
+        "world": [
+          3.45,
+          0.0,
+          18.55
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          227.65,
+          11.77,
+          254.03
+        ],
+        "components": [],
+        "id": "node-0",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.88,
+            0.68,
+            0.24
+          ],
+          "emissive": [
+            0.16,
+            0.11,
+            0.02
+          ],
+          "metallic": 0.8,
+          "roughness": 0.28,
+          "shininess": 92.16,
+          "specular": 0.72,
+          "texture": null
+        },
+        "name": "vault_guardian_base",
+        "parent": "vault_guardian",
+        "parent_id": "vault_guardian",
+        "screen": [
+          -0.15,
+          246.14
+        ],
+        "tags": [],
+        "triangles": 14,
+        "visible": true,
+        "world": [
+          3.45,
+          0.0,
+          18.55
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          227.63,
+          0.0,
+          240.84
+        ],
+        "components": [],
+        "id": "node-1",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.88,
+            0.68,
+            0.24
+          ],
+          "emissive": [
+            0.16,
+            0.11,
+            0.02
+          ],
+          "metallic": 0.8,
+          "roughness": 0.28,
+          "shininess": 92.16,
+          "specular": 0.72,
+          "texture": null
+        },
+        "name": "vault_guardian_crest",
+        "parent": "vault_guardian_base",
+        "parent_id": "node-0",
+        "screen": [
+          -13.89,
+          237.01
+        ],
+        "tags": [],
+        "triangles": 14,
+        "visible": true,
+        "world": [
+          3.45,
+          0.92,
+          18.55
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "sweeper_container",
+        "layer": "default",
+        "name": "sweeper_container",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          11.16,
+          302.38
+        ],
+        "tags": [
+          "root_motion",
+          "world"
+        ],
+        "visible": true,
+        "world": [
+          6.418,
+          0.25,
+          20.4
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          270.0,
+          40.16,
+          270.0
+        ],
+        "components": [],
+        "id": "sweeper_root",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.22,
+            0.3,
+            0.42
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.65,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sweeper_root",
+        "parent": "sweeper_container",
+        "parent_id": "sweeper_container",
+        "screen": [
+          11.16,
+          302.38
+        ],
+        "tags": [],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          6.418,
+          0.25,
+          20.4
+        ]
+      },
+      {
+        "bbox": [
+          0.0,
+          270.0,
+          40.15,
+          270.0
+        ],
+        "components": [],
+        "id": "sweeper_blades",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.32,
+            0.88,
+            0.96
+          ],
+          "emissive": [
+            0.2,
+            0.6,
+            0.7
+          ],
+          "metallic": 0.0,
+          "roughness": 0.3,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sweeper_blades",
+        "parent": "sweeper_root",
+        "parent_id": "sweeper_root",
+        "screen": [
+          11.16,
+          302.38
+        ],
+        "tags": [],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          6.418,
+          0.25,
+          20.4
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "sentinel_0",
+        "layer": "default",
+        "name": "sentinel_0",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          223.81,
+          160.16
+        ],
+        "tags": [
+          "enemy",
+          "sentinel"
+        ],
+        "visible": true,
+        "world": [
+          13.0,
+          0.0,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          216.59,
+          141.46,
+          229.49,
+          163.76
+        ],
+        "components": [],
+        "id": "sentinel_0_body",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.18,
+            0.24,
+            0.34
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.75,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.8,
+          "texture": null
+        },
+        "name": "sentinel_0_body",
+        "parent": "sentinel_0",
+        "parent_id": "sentinel_0",
+        "screen": [
+          223.32,
+          152.7
+        ],
+        "tags": [],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          13.0,
+          0.72,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          214.96,
+          144.73,
+          231.01,
+          156.62
+        ],
+        "components": [],
+        "id": "sentinel_0_ring",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.62,
+            0.16
+          ],
+          "emissive": [
+            0.45,
+            0.25,
+            0.05
+          ],
+          "metallic": 0.5,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sentinel_0_ring",
+        "parent": "sentinel_0",
+        "parent_id": "sentinel_0",
+        "screen": [
+          223.18,
+          150.53
+        ],
+        "tags": [],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          13.0,
+          0.921,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          215.48,
+          140.81,
+          223.69,
+          150.76
+        ],
+        "components": [],
+        "id": "sentinel_0_eye",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.35,
+            0.25
+          ],
+          "emissive": [
+            0.85,
+            0.22,
+            0.14
+          ],
+          "metallic": 0.0,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sentinel_0_eye",
+        "parent": "sentinel_0",
+        "parent_id": "sentinel_0",
+        "screen": [
+          219.67,
+          145.76
+        ],
+        "tags": [],
+        "triangles": 280,
+        "visible": true,
+        "world": [
+          12.78,
+          1.32,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          114.79,
+          118.3,
+          234.91,
+          215.42
+        ],
+        "components": [],
+        "id": "sentinel_0_cone",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.82,
+            0.68,
+            0.22
+          ],
+          "emissive": [
+            0.22,
+            0.18,
+            0.04
+          ],
+          "metallic": 0.0,
+          "roughness": 0.8,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sentinel_0_cone",
+        "parent": "sentinel_0",
+        "parent_id": "sentinel_0",
+        "screen": [
+          223.81,
+          160.16
+        ],
+        "tags": [
+          "fx",
+          "vision_cone"
+        ],
+        "triangles": 6,
+        "visible": true,
+        "world": [
+          13.0,
+          0.0,
+          11.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "sentinel_1",
+        "layer": "default",
+        "name": "sentinel_1",
+        "parent": "",
+        "parent_id": "root",
+        "screen": [
+          443.77,
+          186.28
+        ],
+        "tags": [
+          "enemy",
+          "sentinel"
+        ],
+        "visible": true,
+        "world": [
+          27.0,
+          0.0,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          435.24,
+          166.15,
+          468.23,
+          191.02
+        ],
+        "components": [],
+        "id": "sentinel_1_body",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.18,
+            0.24,
+            0.34
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.75,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.8,
+          "texture": null
+        },
+        "name": "sentinel_1_body",
+        "parent": "sentinel_1",
+        "parent_id": "sentinel_1",
+        "screen": [
+          450.81,
+          178.7
+        ],
+        "tags": [],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          27.0,
+          0.72,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          439.3,
+          169.2,
+          467.42,
+          184.18
+        ],
+        "components": [],
+        "id": "sentinel_1_ring",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.95,
+            0.62,
+            0.16
+          ],
+          "emissive": [
+            0.45,
+            0.25,
+            0.05
+          ],
+          "metallic": 0.5,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sentinel_1_ring",
+        "parent": "sentinel_1",
+        "parent_id": "sentinel_1",
+        "screen": [
+          452.87,
+          176.48
+        ],
+        "tags": [],
+        "triangles": 64,
+        "visible": true,
+        "world": [
+          27.0,
+          0.921,
+          11.0
+        ]
+      },
+      {
+        "bbox": [
+          450.65,
+          169.0,
+          468.64,
+          180.69
+        ],
+        "components": [],
+        "id": "sentinel_1_eye",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            1.0,
+            0.35,
+            0.25
+          ],
+          "emissive": [
+            0.85,
+            0.22,
+            0.14
+          ],
+          "metallic": 0.0,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sentinel_1_eye",
+        "parent": "sentinel_1",
+        "parent_id": "sentinel_1",
+        "screen": [
+          459.4,
+          174.82
+        ],
+        "tags": [],
+        "triangles": 280,
+        "visible": true,
+        "world": [
+          27.0,
+          1.32,
+          11.22
+        ]
+      },
+      {
+        "bbox": [
+          369.95,
+          177.08,
+          480.0,
+          270.0
+        ],
+        "components": [],
+        "id": "sentinel_1_cone",
+        "layer": "default",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.82,
+            0.68,
+            0.22
+          ],
+          "emissive": [
+            0.22,
+            0.18,
+            0.04
+          ],
+          "metallic": 0.0,
+          "roughness": 0.8,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "sentinel_1_cone",
+        "parent": "sentinel_1",
+        "parent_id": "sentinel_1",
+        "screen": [
+          443.77,
+          186.28
+        ],
+        "tags": [
+          "fx",
+          "vision_cone"
+        ],
+        "triangles": 6,
+        "visible": true,
+        "world": [
+          27.0,
+          0.0,
+          11.0
+        ]
+      },
+      {
+        "bbox": null,
+        "components": [],
+        "id": "node-2",
+        "layer": "overlay",
+        "name": "camera-rig",
+        "parent": "",
+        "parent_id": "root",
+        "screen": null,
+        "tags": [],
+        "visible": true,
+        "world": [
+          16.0,
+          11.0,
+          21.5
+        ]
+      },
+      {
+        "bbox": [
+          364.14,
+          183.12,
+          480.0,
+          270.0
+        ],
+        "components": [],
+        "id": "node-3",
+        "layer": "overlay",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.14,
+            0.17,
+            0.22
+          ],
+          "emissive": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "metallic": 0.8,
+          "roughness": 0.25,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "scanner_body",
+        "parent": "camera-rig",
+        "parent_id": "node-2",
+        "screen": [
+          427.81,
+          216.51
+        ],
+        "tags": [
+          "viewmodel"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          16.227,
+          10.465,
+          21.146
+        ]
+      },
+      {
+        "bbox": [
+          368.6,
+          177.46,
+          395.69,
+          195.06
+        ],
+        "components": [],
+        "id": "node-4",
+        "layer": "overlay",
+        "material": {
+          "checker_scale": 0.0,
+          "color": [
+            0.25,
+            0.88,
+            0.52
+          ],
+          "emissive": [
+            0.2,
+            0.75,
+            0.42
+          ],
+          "metallic": 0.0,
+          "roughness": 0.2,
+          "shininess": 32.0,
+          "specular": 0.35,
+          "texture": null
+        },
+        "name": "scanner_tip",
+        "parent": "camera-rig",
+        "parent_id": "node-2",
+        "screen": [
+          381.7,
+          185.97
+        ],
+        "tags": [
+          "viewmodel"
+        ],
+        "triangles": 12,
+        "visible": true,
+        "world": [
+          16.206,
+          10.394,
+          21.012
+        ]
+      }
+    ],
+    "post": {
+      "enabled": true
+    },
+    "shadows": {
+      "enabled": true,
+      "size": 1024
+    },
+    "sprites": {
+      "enabled": true
+    }
+  },
+  "schema": 11,
+  "stats": {
+    "content_bbox": [
+      0,
+      0,
+      479,
+      269
+    ],
+    "content_pixels": 95657,
+    "content_ratio": 0.7381,
+    "dominant_colors": [
+      {
+        "pixels": 28051,
+        "rgb": [
+          8,
+          8,
+          24
+        ]
+      },
+      {
+        "pixels": 21292,
+        "rgb": [
+          24,
+          24,
+          56
+        ]
+      },
+      {
+        "pixels": 16953,
+        "rgb": [
+          8,
+          24,
+          40
+        ]
+      },
+      {
+        "pixels": 16039,
+        "rgb": [
+          24,
+          40,
+          72
+        ]
+      },
+      {
+        "pixels": 8940,
+        "rgb": [
+          24,
+          24,
+          40
+        ]
+      }
+    ],
+    "grid_luma": [
+      [
+        28.34,
+        29.74,
+        30.68,
+        31.13,
+        31.13,
+        30.68,
+        29.74,
+        28.34
+      ],
+      [
+        29.06,
+        30.08,
+        29.73,
+        29.7,
+        30.11,
+        30.77,
+        30.43,
+        29.06
+      ],
+      [
+        28.64,
+        33.25,
+        28.61,
+        23.48,
+        29.14,
+        24.46,
+        28.32,
+        24.27
+      ],
+      [
+        21.43,
+        25.84,
+        19.31,
+        17.95,
+        51.24,
+        22.09,
+        24.32,
+        33.77
+      ],
+      [
+        12.51,
+        13.91,
+        24.96,
+        86.48,
+        28.65,
+        13.44,
+        15.37,
+        23.6
+      ],
+      [
+        10.61,
+        8.21,
+        16.92,
+        19.44,
+        43.71,
+        11.79,
+        43.54,
+        24.91
+      ],
+      [
+        16.83,
+        9.09,
+        12.63,
+        24.15,
+        25.85,
+        16.49,
+        32.12,
+        42.24
+      ],
+      [
+        13.55,
+        11.39,
+        18.41,
+        71.35,
+        66.56,
+        34.97,
+        27.64,
+        41.83
+      ]
+    ],
+    "mean_luma": 27.76,
+    "mean_rgb": [
+      21.15,
+      27.73,
+      47.46
+    ]
+  },
+  "ui": null
+}

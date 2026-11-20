@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture deterministic headless VaultBreak screenshots and JSON frame reports."""
+"""Capture deterministic headless VaultBreak screenshots, replay log, and theme WAV."""
 
 from __future__ import annotations
 
@@ -17,11 +17,41 @@ from keystone.app import Engine  # noqa: E402
 from keystone.character import CharacterBody  # noqa: E402
 from keystone.input import ActionState  # noqa: E402
 from keystone.math3d import Vec3  # noqa: E402
-from keystone.replay import FIXED_STEP  # noqa: E402
+from keystone.replay import FIXED_STEP, CommandLog  # noqa: E402
 
 from vaultbreak.bot import HeistBot  # noqa: E402
 from vaultbreak.game import VaultBreakGame  # noqa: E402
+from vaultbreak.music import render_soundtrack  # noqa: E402
 from vaultbreak.sim import PLAYER_HALF  # noqa: E402
+
+
+def export_bot_replay(out_path: Path, *, seed: int = 42, floor: int = 1) -> Path:
+    """Record a deterministic full-escape HeistBot CommandLog compatible with ``play.py --replay``."""
+    game = VaultBreakGame(seed=seed, floor=floor, skip_intro=False, persist=False)
+    game.build_scene()
+    log = CommandLog(seed=seed, step=FIXED_STEP)
+
+    skip = ActionState(pressed=frozenset({"skip_intro"}))
+    log.record(skip)
+    game.update(FIXED_STEP, skip)
+
+    bot = HeistBot()
+    for _ in range(2400):
+        if game.sim.outcome != "active":
+            break
+        action = bot.next_action(game.sim)
+        log.record(action)
+        game.update(FIXED_STEP, action)
+
+    if game.sim.outcome != "escaped" or game.sim.relics_collected != 3:
+        raise RuntimeError(
+            f"HeistBot failed to escape during replay export: "
+            f"outcome={game.sim.outcome!r}, relics={game.sim.relics_collected}"
+        )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    log.save(out_path)
+    return out_path
 
 
 def capture_shot(
@@ -50,7 +80,8 @@ def capture_shot(
                 if game.sim.outcome != "active":
                     break
                 game.update(FIXED_STEP, bot.next_action(game.sim))
-            # Position at south approach to the Security Switch so crosshair prompt & console show cleanly.
+            # Position at south approach to the Security Switch and trigger Pulse Scanner
+            # so crosshair prompt, radar banner, and minimap scan frame all show cleanly.
             sw = game.sim.level.world_center(
                 game.sim.level.switch_cell, PLAYER_HALF.y + game.sim.controller.skin
             )
@@ -61,7 +92,8 @@ def capture_shot(
             )
             game.sim.player_yaw = 0.0
             game.sim.player_pitch = -0.25
-            game.update(FIXED_STEP, ActionState())
+            game.sim.scan_cooldown = 0.0
+            game.update(FIXED_STEP, ActionState(pressed=frozenset({"scan"})))
         elif mode == "sanctum":
             bot = HeistBot()
             limit = 1800 if frames is None else max(0, frames)
@@ -76,14 +108,24 @@ def capture_shot(
                 game.sim.level.gate_cell, PLAYER_HALF.y + game.sim.controller.skin
             )
             game.sim.player = CharacterBody(
-                position=Vec3(gate_pos.x, gate_pos.y, gate_pos.z + 2.0),
+                position=Vec3(gate_pos.x, gate_pos.y, gate_pos.z + 2.4),
                 half_extents=PLAYER_HALF,
                 on_ground=True,
             )
             game.sim.player_yaw = 0.0
-            game.sim.player_pitch = -0.08
+            game.sim.player_pitch = -0.06
             relic2_pos = game.sim.level.world_center(game.sim.level.relic_cells[2], 1.1)
             game.particles.burst("sparkle", 20, origin=relic2_pos)
+            game.update(FIXED_STEP, ActionState())
+        elif mode == "victory":
+            bot = HeistBot()
+            limit = 2400 if frames is None else max(0, frames)
+            for _ in range(limit):
+                if game.sim.outcome != "active":
+                    break
+                game.update(FIXED_STEP, bot.next_action(game.sim))
+            if game.sim.outcome != "escaped":
+                raise RuntimeError(f"HeistBot did not escape in victory capture: {game.sim.outcome!r}")
             game.update(FIXED_STEP, ActionState())
         else:
             raise ValueError(f"unknown capture mode: {mode!r}")
@@ -97,12 +139,13 @@ def capture_shot(
 
 
 def capture_all_evidence(evidence_dir: Path | None = None) -> list[Path]:
-    """Generate the standard VaultBreak evidence suite under ``evidence/``."""
+    """Generate the standard VaultBreak v2 evidence suite under ``evidence/``."""
     target_dir = evidence_dir if evidence_dir is not None else PROJECT_DIR / "evidence"
     specs = (
         ("intro", "vaultbreak-intro"),
         ("gameplay", "vaultbreak-gameplay"),
         ("sanctum", "vaultbreak-sanctum-open"),
+        ("victory", "vaultbreak-victory"),
     )
     written: list[Path] = []
     for mode, stem in specs:
@@ -111,6 +154,8 @@ def capture_all_evidence(evidence_dir: Path | None = None) -> list[Path]:
         capture_shot(mode, png, rep)
         written.append(png)
         written.append(rep)
+    written.append(export_bot_replay(target_dir / "bot_escape_replay.json", seed=42))
+    written.append(render_soundtrack(target_dir / "vaultbreak-theme.wav", seed=42))
     return written
 
 
@@ -118,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=("all", "intro", "gameplay", "sanctum"),
+        choices=("all", "intro", "gameplay", "sanctum", "victory"),
         default="all",
         help="which evidence scenario to capture",
     )

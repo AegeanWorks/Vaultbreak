@@ -1,0 +1,69 @@
+{
+  "name": "vault_guardian",
+  "roots": [
+    {
+      "children": [
+        {
+          "children": [],
+          "components": [],
+          "id": "node-1",
+          "layer": "default",
+          "material": "gltf.vault_guardian.material.0",
+          "mesh": "gltf.vault_guardian.mesh.0",
+          "name": "vault_guardian_crest",
+          "prefab_link": null,
+          "sprite": null,
+          "tags": [],
+          "transform": {
+            "position": [
+              0.0,
+              0.92,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "scale": [
+              0.48,
+              0.48,
+              0.48
+            ]
+          },
+          "visible": true
+        }
+      ],
+      "components": [],
+      "id": "node-0",
+      "layer": "default",
+      "material": "gltf.vault_guardian.material.0",
+      "mesh": "gltf.vault_guardian.mesh.0",
+      "name": "vault_guardian_base",
+      "prefab_link": null,
+      "sprite": null,
+      "tags": [],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    }
+  ],
+  "schema": 2
+}

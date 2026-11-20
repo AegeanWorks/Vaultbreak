@@ -17,17 +17,22 @@ class VaultAudio:
         self.mixer.set_bus("sfx", 0.9)
         self.mixer.set_bus("alert", 0.95)
         self.mixer.set_bus("ambient", 0.45)
+        self.music_enabled = True
 
         self.clips: dict[str, AudioClip] = {
             "pickup": sine(880.0, 0.14, name="pickup"),
-            "all_relics": sine(1046.5, 0.25, name="all_relics"),
+            "gold": sine(1046.5, 0.10, name="gold"),
+            "all_relics": sine(1174.66, 0.25, name="all_relics"),
             "switch": square(520.0, 0.12, name="switch"),
             "alarm": square(340.0, 0.22, name="alarm"),
             "decoy": sine(660.0, 0.16, name="decoy"),
+            "scan": sine(784.0, 0.18, name="scan"),
+            "cloak": sine(310.0, 0.20, name="cloak"),
             "hit": noise(0.18, seed=13, name="hit"),
+            "laser_hit": square(220.0, 0.20, name="laser_hit"),
             "jump": sine(280.0, 0.08, name="jump"),
             "spotted": square(440.0, 0.14, name="spotted"),
-            "escaped": sine(1174.66, 0.3, name="escaped"),
+            "escaped": sine(1318.51, 0.3, name="escaped"),
             "captured": noise(0.26, seed=29, name="captured"),
             "sentinel_hum": sine(165.0, 0.12, name="sentinel_hum"),
             "sentinel_chase": square(240.0, 0.12, name="sentinel_chase"),
@@ -37,6 +42,8 @@ class VaultAudio:
         """Play one deterministic synth cue for a simulation event."""
         if event.startswith("relic_collected"):
             self.mixer.play(self.clips["pickup"], bus="sfx", gain=0.85, pitch=1.1)
+        elif event.startswith("gold_collected"):
+            self.mixer.play(self.clips["gold"], bus="sfx", gain=0.75, pitch=1.15)
         elif event == "all_relics":
             self.mixer.play(self.clips["all_relics"], bus="sfx", gain=0.95, pitch=1.0)
         elif event == "gate_opened":
@@ -45,8 +52,14 @@ class VaultAudio:
             self.mixer.play(self.clips["alarm"], bus="alert", gain=0.95, pitch=1.0)
         elif event == "decoy_deployed":
             self.mixer.play(self.clips["decoy"], bus="sfx", gain=0.75, pitch=1.15)
+        elif event == "scan_pulse":
+            self.mixer.play(self.clips["scan"], bus="sfx", gain=0.7, pitch=1.0)
+        elif event == "cloak_activated":
+            self.mixer.play(self.clips["cloak"], bus="sfx", gain=0.65, pitch=0.9)
         elif event == "player_hit":
             self.mixer.play(self.clips["hit"], bus="sfx", gain=0.95, pitch=1.0)
+        elif event == "laser_hit":
+            self.mixer.play(self.clips["laser_hit"], bus="alert", gain=0.95, pitch=1.0)
         elif event == "player_jump":
             self.mixer.play(self.clips["jump"], bus="sfx", gain=0.45, pitch=1.0)
         elif event.startswith("sentinel_spotted"):

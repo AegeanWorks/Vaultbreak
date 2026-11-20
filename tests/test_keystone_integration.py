@@ -1,4 +1,4 @@
-"""Integration tests covering Keystone project validation, web API, playtest, and GL capture."""
+"""Integration tests covering validation, web API, playtest, export, replay, and GL."""
 
 from __future__ import annotations
 
@@ -8,12 +8,21 @@ import threading
 from pathlib import Path
 
 from keystone.app import Engine
+from keystone.evidence import (
+    Checkpoint,
+    camera_path_route,
+    capture_route,
+    diff_evidence,
+    write_evidence,
+)
+from keystone.export import export_project
 from keystone.playtest import RandomPolicy, ScriptedPolicy, make_report, run_bot
 from keystone.png import read_png
 from keystone.project import load_project, validate_project
+from keystone.replay import CommandLog, verify_log
 from keystone.web import create_server
 
-from vaultbreak.assets import PROJECT_DIR
+from vaultbreak.assets import PROJECT_DIR, build_intro_camera_path
 from vaultbreak.game import VaultBreakGame
 
 
@@ -22,6 +31,28 @@ def test_validate_project_passes() -> None:
     report = validate_project(context, VaultBreakGame())
     assert report["ok"] is True, report["errors"]
     assert report["errors"] == []
+
+
+def test_export_project_bundle(tmp_path: Path) -> None:
+    dest = tmp_path / "bundle"
+    summary = export_project(PROJECT_DIR, dest)
+    assert summary.get("project") == "vaultbreak" or (dest / "keystone.json").is_file()
+    assert (dest / "keystone.json").is_file()
+    assert (dest / "vaultbreak" / "game.py").is_file()
+    assert (dest / "assets" / "vault_guardian.gltf").is_file()
+
+
+def test_bot_escape_replay_log_verified() -> None:
+    replay_path = PROJECT_DIR / "evidence" / "bot_escape_replay.json"
+    assert replay_path.is_file(), "run scripts/capture.py to generate bot_escape_replay.json"
+    log = CommandLog.load(replay_path)
+    assert log.seed == 42
+    assert len(log.frames) > 500
+
+    short_log = CommandLog(seed=log.seed, step=log.step, frames=log.frames[:30])
+    det = verify_log(VaultBreakGame, short_log)
+    assert det["ok"] is True
+    assert det["first"]["distance_moved"] > 0.0
 
 
 def test_keystone_web_api_endpoints() -> None:
@@ -103,3 +134,25 @@ def test_headless_opengl_render_and_report(tmp_path: Path) -> None:
     assert report["ui"]["visible"] is True
     assert report["stats"]["mean_luma"] > 5.0
     assert report["stats"]["content_ratio"] > 0.1
+
+
+def test_evidence_route_capture_and_diff(tmp_path: Path) -> None:
+    game = VaultBreakGame(seed=42, skip_intro=False, persist=False)
+    route = camera_path_route(
+        build_intro_camera_path(game.sim.level),
+        frames=4,
+        name="vaultbreak-smoke-route",
+        checkpoints=(Checkpoint(1, "start"), Checkpoint(4, "end")),
+    )
+    route_dir = tmp_path / "route"
+    engine = Engine(game, width=160, height=90, visible=False, ui=False)
+    try:
+        summary = capture_route(engine, route, route_dir)
+    finally:
+        engine.close()
+
+    write_evidence(route_dir / "summary.json", summary)
+    diff = diff_evidence(summary, summary)
+    assert diff["changed"] is False
+    assert (route_dir / "0001-start.png").is_file()
+    assert (route_dir / "0004-end.png").is_file()

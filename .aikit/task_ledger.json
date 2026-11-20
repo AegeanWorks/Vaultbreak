@@ -1,13 +1,13 @@
 {
   "version": 1,
   "active_task": {
-    "task_id": "vaultbreak-testbed-v1",
+    "task_id": "vaultbreak-upgrade-v2",
     "last_phase": "phase 4",
-    "active_phase": 5,
-    "status": "completed",
-    "updated_at": 1795203627.2261655,
+    "active_phase": 4,
+    "status": "in_progress",
+    "updated_at": 1795205639.0229917,
     "owner": "antigravity:1",
-    "lease_until": 1795210827.2261655,
+    "lease_until": 1795212839.0229917,
     "started_by": "antigravity:1",
     "continuations": [],
     "workspaces": [
@@ -15,10 +15,7 @@
         "name": "vaultbreak",
         "path": "projects/vaultbreak"
       }
-    ],
-    "completed_at": 1795203775.903885,
-    "completed_head": "4b1ebdb91012493388e0d2f985080b23b59b5cb2",
-    "completed_tree": "102b143b5cf0913725779cbb7ac451da41a08ab7"
+    ]
   },
   "checkpoints": [
     {
@@ -147,6 +144,116 @@
         ],
         "forced": false
       }
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v2",
+      "phase": "phase 2",
+      "phase_num": 2,
+      "description": "[1/6] Plan VaultBreak v2: 3 floors, vision cones, lasers, scanner/cloak, glTF/skinning/root-motion/blendspace/sprites/evidence/soundtrack",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795204173.7317731,
+      "timestamp_str": "2026-11-20 22:49:33",
+      "agent": "antigravity:1",
+      "impact_assessment": {
+        "why": "Elevate VaultBreak into a rich multi-floor 3D stealth heist game while expanding live Keystone testbed coverage to glTF, skinning, BlendSpace1D, RootMotionPresenter, overlap_scene, Sprite nodes, culling, instancing, evidence routes, scene diff/history, agents, WAV soundtrack, and project export.",
+        "benefits": "Genuine stealth gameplay (directional guard cones, timed lasers, cloak, pulse scanner, 3 floors, ranks) plus near-complete Keystone 0.45.0 subsystem coverage.",
+        "risks": "contract: glTF/skinning/BlendSpace1D codec edge cases; dependency: none new; concurrency: none; state: multi-floor/v3 profile migration and HeistBot escaping all 3 floors deterministically.",
+        "mitigation": "Verify glTF/skin/BlendSpace/RootMotion against Keystone v0.45.0 directly, keep default floor=1/difficulty='standard' backward compatible, test v1->v2->v3 migrations, and gate every milestone with pytest and aikit.py check."
+      },
+      "plan_digest": "b08ce68beb991c837c466c8639605a87c8d25e8d01c2d334d00079fd4e9d898a",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v2",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[2/6] Implemented 3-floor VaultLevel, directional vision cones, cycling lasers, gold caches, scan/cloak, ranks, and 8 passing sim tests",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795204390.3724258,
+      "timestamp_str": "2026-11-20 22:53:10",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v2",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[3/6] Added glTF guardian asset, 2-bone skinned banner, BlendSpace1D, RootMotionBody, v3 profile, and WAV soundtrack",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795204595.6444077,
+      "timestamp_str": "2026-11-20 22:56:35",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v2",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[4/6] Wired v2 audio cues, HUD, Pulse Scanner, Shadow Veil Cloak, skinned banner, glTF guardian, RootMotionPresenter, and BlendSpace1D into VaultBreakGame",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795205099.8042445,
+      "timestamp_str": "2026-11-20 23:04:59",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v2",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[5/6] Expanded testbed report, route evidence, replay proof, optimized soundtrack WAV, 33/33 pytest passing, and visually verified all 4 PNGs",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795205560.8063996,
+      "timestamp_str": "2026-11-20 23:12:40",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v2",
+      "phase": "phase 4",
+      "phase_num": 4,
+      "description": "[6/6] Updated README, added hash-pinned replay gate, verified 10/10 AIKit gates and 33/33 pytest",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795205639.0229917,
+      "timestamp_str": "2026-11-20 23:13:59",
+      "agent": "antigravity:1",
+      "checklists": "passed",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
     }
   ]
 }

@@ -31,6 +31,7 @@ def test_bind_input_has_no_unbound_or_unknown_keys() -> None:
     mapping = InputMap()
     game.bind_input(mapping)
     declared = game.actions()["buttons"]
+    assert {"scan", "cloak", "next_floor"} <= set(declared)
     assert mapping.unbound_buttons(declared) == []
     assert mapping.unknown_keys(key_names()) == []
 
@@ -40,6 +41,8 @@ def test_determinism_and_full_state() -> None:
         ActionState(forward=1.0),
         ActionState(forward=1.0, right=0.5, held=frozenset({"sprint"})),
         ActionState(look_yaw=0.25, pressed=frozenset({"distract"})),
+        ActionState(pressed=frozenset({"scan"})),
+        ActionState(pressed=frozenset({"cloak"})),
         ActionState(pressed=frozenset({"jump"})),
         ActionState(forward=1.0, look_pitch=-0.1),
     ] * 2
@@ -73,6 +76,30 @@ def test_raycast_crosshair_flips_switch() -> None:
     assert sim.gate_open
 
 
+def test_pulse_scanner_cloak_and_floor_cycling() -> None:
+    game = VaultBreakGame(seed=42, skip_intro=True, persist=False)
+    game.build_scene()
+
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"scan"})))
+    assert game.sim.scan_timer > 0.0
+    assert len(game.last_scan_overlaps) > 0
+    label = game._scan_summary_label()
+    assert label is not None and label.startswith("SCANNER:")
+
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"cloak"})))
+    assert game.sim.cloak_timer > 0.0
+    assert game._scanner_tip_node is not None
+    assert game._scanner_tip_node.material == game._mat_tip_cloaked
+
+    assert game.sim.floor == 1
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
+    assert game.sim.floor == 2
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
+    assert game.sim.floor == 3
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"next_floor"})))
+    assert game.sim.floor == 1
+
+
 def test_intro_camera_path_and_skip() -> None:
     game = VaultBreakGame(seed=42, skip_intro=False, persist=False)
     scene = game.build_scene()
@@ -93,7 +120,14 @@ def test_ui_actions_and_hud_drawing() -> None:
     game = VaultBreakGame(seed=42, skip_intro=False, persist=False)
     game.build_scene()
     items = {item.action: item for item in game.ui_actions()}
-    assert {"restart_heist", "skip_intro_flyover", "toggle_minimap"} <= set(items)
+    assert {
+        "restart_heist",
+        "next_floor",
+        "cycle_difficulty",
+        "skip_intro_flyover",
+        "toggle_minimap",
+        "toggle_music",
+    } <= set(items)
 
     canvas = Canvas(960, 540)
     hud = HudState(
@@ -111,6 +145,19 @@ def test_ui_actions_and_hud_drawing() -> None:
     assert game.show_minimap is True
     items["toggle_minimap"].handler()
     assert game.show_minimap is False
+
+    assert game.audio.music_enabled is True
+    items["toggle_music"].handler()
+    assert game.audio.music_enabled is False
+
+    assert game.difficulty == "standard"
+    items["cycle_difficulty"].handler()
+    assert game.difficulty == "phantom"
+    assert game.sim.difficulty == "phantom"
+
+    assert game.sim.floor == 1
+    items["next_floor"].handler()
+    assert game.sim.floor == 2
 
     items["skip_intro_flyover"].handler()
     assert game.intro_active is False

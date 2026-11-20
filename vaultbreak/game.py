@@ -1,7 +1,8 @@
-"""VaultBreak GameModule adapter connecting VaultSim to Keystone Engine."""
+"""VaultBreak v2 GameModule adapter connecting VaultSim to Keystone Engine."""
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,13 +14,15 @@ from keystone.camera_rig import CameraRig
 from keystone.camera_shake import CameraShake
 from keystone.camera_shaker import CameraShaker
 from keystone.geometry import Material
+from keystone.history import History
 from keystone.input import ActionState, InputMap
 from keystone.lifecycle import ComponentRuntime
 from keystone.math3d import Quat, Vec3
 from keystone.particles import Emitter, ParticleSystem
-from keystone.picking import SceneHit, raycast_scene
-from keystone.physics import Ray
+from keystone.physics import Ray, Sphere
+from keystone.picking import SceneHit, SceneOverlap, overlap_scene, raycast_scene
 from keystone.primitives import cube, cylinder, sphere
+from keystone.root_motion_presenter import RootMotionPresenter
 from keystone.scene import (
     BloomSettings,
     DirectionalLight,
@@ -28,13 +31,17 @@ from keystone.scene import (
     PostSettings,
     Scene,
     ShadowSettings,
+    Sprite,
+    SpriteSettings,
     Transform,
 )
+from keystone.scene_snapshot import scene_to_dict
 from keystone.ui import Canvas, HudState, MenuItem
 
 from vaultbreak.anim import (
     RelicBobComponent,
     build_sentinel_state_machine,
+    build_sweeper_root_motion,
     build_world_animator,
 )
 from vaultbreak.assets import (
@@ -43,16 +50,18 @@ from vaultbreak.assets import (
     register_shared_assets,
 )
 from vaultbreak.audio import VaultAudio
+from vaultbreak.level import MAX_FLOOR, is_laser_active
 from vaultbreak.profile import record_run
 from vaultbreak.sim import VaultSim
 from vaultbreak.testbed import build_testbed_report
 from vaultbreak.ui import draw_vault_hud
 
 REPLAY_DIR = Path(__file__).resolve().parents[1] / "evidence" / "replays"
+_DIFFICULTY_ORDER = ("novice", "standard", "phantom")
 
 
 class VaultBreakGame:
-    """Keystone GameModule for VaultBreak, the 3D relic heist testbed."""
+    """Keystone GameModule for VaultBreak, the 3D stealth relic heist testbed."""
 
     name = "vaultbreak"
 
@@ -62,12 +71,19 @@ class VaultBreakGame:
         seed: int = 42,
         skip_intro: bool = False,
         persist: bool = False,
+        floor: int = 1,
+        difficulty: str = "standard",
     ) -> None:
         self.seed = int(seed)
         self.skip_intro = bool(skip_intro)
         self.persist = bool(persist)
+        self.floor = int(floor)
+        self.difficulty = difficulty
 
-        self.sim = VaultSim(seed=self.seed)
+        self.sim = VaultSim(seed=self.seed, floor=self.floor, difficulty=self.difficulty)
+        self.floor = self.sim.floor
+        self.difficulty = self.sim.difficulty
+
         self.assets = AssetRegistry()
         self.component_types: dict[str, type] = {"RelicBobComponent": RelicBobComponent}
         self.audio = VaultAudio()
@@ -94,18 +110,27 @@ class VaultBreakGame:
         )
         self.camera_rig: CameraRig | None = None
         self.lifecycle: ComponentRuntime | None = None
+        self.sweeper_presenter: RootMotionPresenter | None = None
         self.scene: Scene | None = None
+        self.scene_history = History(capacity=16)
+        self.initial_scene_snapshot: dict[str, object] | None = None
         self.last_crosshair_hit: SceneHit | None = None
+        self.last_scan_overlaps: tuple[SceneOverlap, ...] = ()
         self.show_minimap = True
         self._profile_recorded = False
 
         self._relic_holders: list[Node] = []
+        self._gold_nodes: list[Node] = []
+        self._laser_beam_nodes: list[Node] = []
         self._sentinel_roots: list[Node] = []
-        self._sentinel_eyes: list[Node] = []
+        self._sentinel_cones: list[Node] = []
+        self._banner_tip_node: Node | None = None
+        self._skinned_banner_node: Node | None = None
         self._gate_node: Node | None = None
         self._switch_lever_node: Node | None = None
         self._decoy_node: Node | None = None
         self._scanner_tip_node: Node | None = None
+
         self._mat_tip_hidden = Material(
             color=Vec3(0.25, 0.88, 0.52),
             emissive=Vec3(0.2, 0.75, 0.42),
@@ -121,6 +146,11 @@ class VaultBreakGame:
             emissive=Vec3(0.85, 0.16, 0.14),
             roughness=0.2,
         )
+        self._mat_tip_cloaked = Material(
+            color=Vec3(0.76, 0.44, 0.98),
+            emissive=Vec3(0.65, 0.30, 0.88),
+            roughness=0.2,
+        )
         self._mat_switch_locked = Material(
             color=Vec3(0.20, 0.90, 0.95),
             emissive=Vec3(0.18, 0.72, 0.80),
@@ -130,6 +160,21 @@ class VaultBreakGame:
             color=Vec3(0.25, 0.95, 0.45),
             emissive=Vec3(0.2, 0.78, 0.32),
             roughness=0.25,
+        )
+        self._mat_cone_patrol = Material(
+            color=Vec3(0.82, 0.68, 0.22),
+            emissive=Vec3(0.22, 0.18, 0.04),
+            roughness=0.8,
+        )
+        self._mat_cone_alert = Material(
+            color=Vec3(0.98, 0.58, 0.14),
+            emissive=Vec3(0.45, 0.24, 0.04),
+            roughness=0.6,
+        )
+        self._mat_cone_chase = Material(
+            color=Vec3(0.98, 0.22, 0.20),
+            emissive=Vec3(0.65, 0.12, 0.10),
+            roughness=0.5,
         )
         self._lantern_index: int = -1
         self._gate_anim_elapsed: float = 0.0
@@ -196,6 +241,9 @@ class VaultBreakGame:
         mapping.bind("jump", "space")
         mapping.bind("interact", "f")
         mapping.bind("distract", "1")
+        mapping.bind("scan", "2")
+        mapping.bind("cloak", "3")
+        mapping.bind("next_floor", "4")
         mapping.bind("restart", "r")
         mapping.bind("skip_intro", "j")
 
@@ -208,6 +256,9 @@ class VaultBreakGame:
                 "jump",
                 "interact",
                 "distract",
+                "scan",
+                "cloak",
+                "next_floor",
                 "restart",
                 "skip_intro",
             ],
@@ -217,8 +268,11 @@ class VaultBreakGame:
         """Add VaultBreak actions to Keystone's built-in pause menu."""
         return (
             MenuItem("RESTART HEIST", "restart_heist", self.reset),
+            MenuItem("NEXT FLOOR", "next_floor", self._next_floor),
+            MenuItem("CYCLE DIFFICULTY", "cycle_difficulty", self._cycle_difficulty),
             MenuItem("SKIP INTRO", "skip_intro_flyover", self._skip_intro),
             MenuItem("TOGGLE MINIMAP", "toggle_minimap", self._toggle_minimap),
+            MenuItem("TOGGLE MUSIC", "toggle_music", self._toggle_music),
         )
 
     def _skip_intro(self) -> None:
@@ -228,13 +282,26 @@ class VaultBreakGame:
     def _toggle_minimap(self) -> None:
         self.show_minimap = not self.show_minimap
 
+    def _toggle_music(self) -> None:
+        self.audio.music_enabled = not self.audio.music_enabled
+
+    def _next_floor(self) -> None:
+        self.floor = 1 if self.floor >= MAX_FLOOR else self.floor + 1
+        self.reset()
+
+    def _cycle_difficulty(self) -> None:
+        idx = _DIFFICULTY_ORDER.index(self.difficulty)
+        self.difficulty = _DIFFICULTY_ORDER[(idx + 1) % len(_DIFFICULTY_ORDER)]
+        self.reset()
+
     def reset(self) -> None:
         """Reset heist simulation, scene, animations, particles, and intro path."""
-        self.sim = VaultSim(seed=self.seed, level=self.sim.level)
+        self.sim = VaultSim(seed=self.seed, floor=self.floor, difficulty=self.difficulty)
         self.animations = build_world_animator()
         self.particles = self._build_particles()
         self.sentinel_machines = [build_sentinel_state_machine() for _ in self.sim.sentinels]
-        self.intro_player.reset()
+        self.intro_path = build_intro_camera_path(self.sim.level)
+        self.intro_player = CameraPathPlayer(self.intro_path)
         self.intro_active = not self.skip_intro
         if self.skip_intro:
             self.intro_player.seek(self.intro_path.duration)
@@ -243,13 +310,23 @@ class VaultBreakGame:
             CameraShake(seed=self.seed, amplitude=0.14, rotation_amplitude=0.02),
         )
         self.last_crosshair_hit = None
+        self.last_scan_overlaps = ()
         self._profile_recorded = False
         self._gate_anim_elapsed = 0.0
         if self.scene is not None:
             self.build_scene()
 
+    def _find_guardian_position(self) -> Vec3:
+        level = self.sim.level
+        sx, sy = level.player_spawn
+        for dx, dy in ((1, -1), (-1, -1), (2, 0), (0, -2)):
+            cand = (sx + dx, sy + dy)
+            if level.nav_grid_locked.in_bounds(cand) and level.nav_grid_locked.is_open(cand):
+                return level.world_center(cand, 0.0) + Vec3(0.45, 0.0, -0.45)
+        return level.world_center(level.player_spawn, 0.0) + Vec3(0.65, 0.0, -0.65)
+
     def build_scene(self) -> Scene:
-        """Construct the full PBR/Shadow/Bloom VaultBreak scene."""
+        """Construct the full PBR/Shadow/Bloom/Sprite/Skinned VaultBreak scene."""
         level = self.sim.level
         kit = register_shared_assets(self.assets, level)
 
@@ -260,6 +337,7 @@ class VaultBreakGame:
         scene.fog_density = 0.008
         scene.shadow = ShadowSettings(enabled=True)
         scene.bloom = BloomSettings(enabled=True)
+        scene.sprite = SpriteSettings(enabled=True)
         scene.post = PostSettings(
             enabled=True,
             tone="aces",
@@ -315,7 +393,31 @@ class VaultBreakGame:
             )
         )
 
-        # 2. Steppable dais.
+        # 2. Architectural doorway archways + wall beacon sprites.
+        arch_mat = Material(color=Vec3(0.48, 0.52, 0.62), metallic=0.45, roughness=0.4)
+        for idx, acell in enumerate(level.arch_cells):
+            apos = level.world_center(acell, 0.0)
+            scene.add(
+                Node(
+                    f"archway_{idx}",
+                    id=f"archway_{idx}",
+                    transform=Transform(position=apos),
+                    mesh=kit["arch_mesh"],
+                    material=arch_mat,
+                    tags={"world", "archway"},
+                )
+            )
+            scene.add(
+                Node(
+                    f"arch_lamp_{idx}",
+                    id=f"arch_lamp_{idx}",
+                    transform=Transform(position=Vec3(apos.x, 2.75, apos.z)),
+                    sprite=Sprite(size=0.35, color=Vec3(0.45, 0.85, 1.0), alpha=0.8),
+                    tags={"fx", "lamp"},
+                )
+            )
+
+        # 3. Steppable dais.
         dais_mesh = cube(1.0)
         dais_mat = Material(color=Vec3(0.42, 0.45, 0.52), roughness=0.55, metallic=0.2)
         scene.add(
@@ -336,7 +438,7 @@ class VaultBreakGame:
             )
         )
 
-        # 3. Security Gate.
+        # 4. Security Gate + Skinned Sanctum Banner.
         gate_mesh = cube(1.0)
         gate_mat = Material(
             color=Vec3(0.75, 0.20, 0.22),
@@ -361,8 +463,30 @@ class VaultBreakGame:
                 tags={"world", "gate"},
             )
         )
+        banner_origin = level.world_center(level.gate_cell, 2.88) + Vec3(-1.52, 0.0, 1.08)
+        banner_root = scene.add(
+            Node(
+                "banner_root",
+                id="banner_root",
+                transform=Transform(position=banner_origin),
+                tags={"world", "banner"},
+            )
+        )
+        self._banner_tip_node = Node(
+            "banner_tip",
+            id="banner_tip",
+            transform=Transform(position=Vec3(0.0, -0.75, 0.0)),
+            parent=banner_root,
+        )
+        self._skinned_banner_node = Node(
+            "sanctum_banner",
+            id="sanctum_banner",
+            mesh=kit["banner_mesh"],
+            material=kit["banner_mat"],
+            parent=banner_root,
+        )
 
-        # 4. Security Switch console.
+        # 5. Security Switch console.
         switch_pos = level.world_center(level.switch_cell, 0.0)
         switch_base = scene.add(
             Node(
@@ -389,7 +513,7 @@ class VaultBreakGame:
             parent=switch_base,
         )
 
-        # 5. Alarm pad & Extraction pad.
+        # 6. Alarm pad, Extraction pad, and Cycling Laser Barriers.
         alarm_pos = level.world_center(level.alarm_cell, 0.03)
         scene.add(
             Node(
@@ -427,7 +551,57 @@ class VaultBreakGame:
             parent=ext_parent,
         )
 
-        # 6. Decoy acoustic ping marker.
+        self._laser_beam_nodes.clear()
+        post_mat = Material(color=Vec3(0.25, 0.26, 0.32), metallic=0.75, roughness=0.3)
+        beam_mat = Material(
+            color=Vec3(1.0, 0.16, 0.18),
+            emissive=Vec3(0.95, 0.12, 0.12),
+            roughness=0.2,
+        )
+        for idx, laser in enumerate(level.lasers):
+            lpos = level.world_center(laser.cell, 0.0)
+            offset = Vec3(0.88, 0.0, 0.0) if laser.axis == "x" else Vec3(0.0, 0.0, 0.88)
+            scene.add(
+                Node(
+                    f"laser_post_{idx}_a",
+                    id=f"laser_post_{idx}_a",
+                    transform=Transform(
+                        position=Vec3(lpos.x - offset.x, 0.65, lpos.z - offset.z),
+                        scale=Vec3(0.12, 1.3, 0.12),
+                    ),
+                    mesh=cube(1.0),
+                    material=post_mat,
+                    tags={"world", "laser"},
+                )
+            )
+            scene.add(
+                Node(
+                    f"laser_post_{idx}_b",
+                    id=f"laser_post_{idx}_b",
+                    transform=Transform(
+                        position=Vec3(lpos.x + offset.x, 0.65, lpos.z + offset.z),
+                        scale=Vec3(0.12, 1.3, 0.12),
+                    ),
+                    mesh=cube(1.0),
+                    material=post_mat,
+                    tags={"world", "laser"},
+                )
+            )
+            beam_scale = Vec3(1.76, 0.08, 0.08) if laser.axis == "x" else Vec3(0.08, 0.08, 1.76)
+            beam_node = scene.add(
+                Node(
+                    f"laser_beam_{idx}",
+                    id=f"laser_beam_{idx}",
+                    transform=Transform(position=Vec3(lpos.x, 0.95, lpos.z), scale=beam_scale),
+                    mesh=cube(1.0),
+                    material=beam_mat,
+                    visible=is_laser_active(laser, self.sim.time),
+                    tags={"hazard", "laser"},
+                )
+            )
+            self._laser_beam_nodes.append(beam_node)
+
+        # 7. Decoy marker.
         self._decoy_node = scene.add(
             Node(
                 "decoy_beacon",
@@ -444,7 +618,7 @@ class VaultBreakGame:
             )
         )
 
-        # 7. Instantiate the 3 Relic Prefabs.
+        # 8. Relics with distinct shapes + Point Sprites + Bonus Gold Stashes.
         relic_prefab = build_relic_prefab(
             kit["pedestal_mesh"],
             kit["crystal_mesh"],
@@ -452,6 +626,27 @@ class VaultBreakGame:
             kit["pedestal_mat"],
             kit["relic_gold_mat"],
             kit["halo_mat"],
+        )
+        relic_meshes = kit["relic_meshes"]
+        relic_mats = (
+            kit["relic_gold_mat"],
+            Material(
+                color=Vec3(0.28, 0.86, 1.0),
+                emissive=Vec3(0.18, 0.56, 0.82),
+                metallic=0.72,
+                roughness=0.2,
+            ),
+            Material(
+                color=Vec3(0.98, 0.28, 0.30),
+                emissive=Vec3(0.68, 0.14, 0.14),
+                metallic=0.72,
+                roughness=0.2,
+            ),
+        )
+        sprite_colors = (
+            Vec3(1.0, 0.86, 0.32),
+            Vec3(0.32, 0.90, 1.0),
+            Vec3(1.0, 0.34, 0.34),
         )
         self._relic_holders.clear()
         for idx, cell in enumerate(level.relic_cells):
@@ -469,11 +664,74 @@ class VaultBreakGame:
             for node in instantiated:
                 if node.name == "relic_crystal":
                     node.layer = "interactive"
+                    node.mesh = relic_meshes[idx]
+                    node.material = relic_mats[idx]
+            Node(
+                f"relic_sprite_{idx}",
+                id=f"relic_sprite_{idx}",
+                transform=Transform(position=Vec3(0.0, 1.55, 0.0)),
+                sprite=Sprite(size=0.52, color=sprite_colors[idx], alpha=0.88),
+                parent=holder,
+            )
             self._relic_holders.append(holder)
 
-        # 8. Build Sentinel multi-part rigs.
+        self._gold_nodes.clear()
+        for idx, gcell in enumerate(level.gold_cells):
+            gnode = scene.add(
+                Node(
+                    f"gold_stash_{idx}",
+                    id=f"gold_stash_{idx}",
+                    transform=Transform(position=level.world_center(gcell, 0.0)),
+                    mesh=kit["gold_mesh"],
+                    material=kit["gold_mat"],
+                    tags={"loot", "gold"},
+                )
+            )
+            self._gold_nodes.append(gnode)
+
+        # 9. glTF Vault Guardian Monument in Entry Vestibule.
+        gltf_import = kit["gltf_import"]
+        guardian_root = scene.add(
+            Node(
+                "vault_guardian",
+                id="vault_guardian",
+                transform=Transform(position=self._find_guardian_position()),
+                tags={"world", "gltf"},
+            )
+        )
+        for child in list(gltf_import.scene.root.children):
+            guardian_root.add_child(child)
+
+        # 10. RootMotionPresenter Lobby Sweeper Drone.
+        _, sweeper_body = build_sweeper_root_motion(level)
+        sweeper_container = scene.add(
+            Node(
+                "sweeper_container",
+                id="sweeper_container",
+                tags={"world", "root_motion"},
+            )
+        )
+        sweeper_root = Node(
+            "sweeper_root",
+            id="sweeper_root",
+            transform=Transform(scale=Vec3(0.45, 0.18, 0.45)),
+            mesh=cube(1.0),
+            material=Material(color=Vec3(0.22, 0.30, 0.42), metallic=0.65, roughness=0.3),
+            parent=sweeper_container,
+        )
+        Node(
+            "sweeper_blades",
+            id="sweeper_blades",
+            transform=Transform(position=Vec3(0.0, 0.9, 0.0), scale=Vec3(1.15, 0.25, 0.22)),
+            mesh=cube(1.0),
+            material=Material(color=Vec3(0.32, 0.88, 0.96), emissive=Vec3(0.2, 0.6, 0.7), roughness=0.3),
+            parent=sweeper_root,
+        )
+        self.sweeper_presenter = RootMotionPresenter(sweeper_body, sweeper_container)
+
+        # 11. Sentinel multi-part rigs + 3D Vision Cone Wedges.
         self._sentinel_roots.clear()
-        self._sentinel_eyes.clear()
+        self._sentinel_cones.clear()
         body_mesh = cylinder(radius=0.34, height=1.35, segments=16)
         ring_mesh = cylinder(radius=0.46, height=0.14, segments=16)
         eye_mesh = sphere(radius=0.22, rings=10, segments=14)
@@ -482,7 +740,10 @@ class VaultBreakGame:
                 Node(
                     f"sentinel_{idx}",
                     id=f"sentinel_{idx}",
-                    transform=Transform(position=Vec3(sentinel.position.x, 0.0, sentinel.position.z)),
+                    transform=Transform(
+                        position=Vec3(sentinel.position.x, 0.0, sentinel.position.z),
+                        rotation=Quat.from_axis_angle(Vec3.UP, -sentinel.yaw),
+                    ),
                     tags={"enemy", "sentinel"},
                 )
             )
@@ -507,7 +768,7 @@ class VaultBreakGame:
                 ),
                 parent=root,
             )
-            eye = Node(
+            Node(
                 f"sentinel_{idx}_eye",
                 id=f"sentinel_{idx}_eye",
                 transform=Transform(position=Vec3(0.0, 1.32, -0.22)),
@@ -519,10 +780,18 @@ class VaultBreakGame:
                 ),
                 parent=root,
             )
+            cone_node = Node(
+                f"sentinel_{idx}_cone",
+                id=f"sentinel_{idx}_cone",
+                mesh=kit["cone_mesh"],
+                material=self._mat_cone_patrol,
+                tags={"fx", "vision_cone"},
+                parent=root,
+            )
             self._sentinel_roots.append(root)
-            self._sentinel_eyes.append(eye)
+            self._sentinel_cones.append(cone_node)
 
-        # 9. CameraRig viewmodel (Relic Scanner on overlay layer).
+        # 12. CameraRig viewmodel (Relic Scanner on overlay layer).
         self.camera_rig = CameraRig(scene.camera)
         self.camera_rig.attach(
             "scanner_body",
@@ -546,6 +815,9 @@ class VaultBreakGame:
         self.lifecycle = ComponentRuntime(scene)
         self.lifecycle.start()
         self._sync_camera_and_rig()
+        self.scene_history.clear()
+        self.initial_scene_snapshot = scene_to_dict(scene, self.assets)
+        self.scene_history.push(self.initial_scene_snapshot)
         return scene
 
     def _sync_camera_and_rig(self) -> None:
@@ -582,6 +854,10 @@ class VaultBreakGame:
                 idx = int(event.split(":")[1])
                 pos = self.sim.level.world_center(self.sim.level.relic_cells[idx], 1.1)
                 self.particles.burst("sparkle", 18, origin=pos)
+            elif event.startswith("gold_collected:"):
+                idx = int(event.split(":")[1])
+                pos = self.sim.level.world_center(self.sim.level.gold_cells[idx], 0.5)
+                self.particles.burst("sparkle", 10, origin=pos)
             elif event == "gate_opened":
                 self.animations.loop = False
                 self.animations.play("gate_opening")
@@ -595,7 +871,14 @@ class VaultBreakGame:
                 self.camera_shaker.add(0.35)
             elif event == "decoy_deployed" and self.sim.decoy_position is not None:
                 self.particles.burst("decoy", 14, origin=self.sim.decoy_position)
-            elif event == "player_hit":
+            elif event == "scan_pulse":
+                self.particles.burst("decoy", 12, origin=self.sim.eye_position())
+                if self.scene is not None:
+                    self.last_scan_overlaps = overlap_scene(
+                        self.scene,
+                        Sphere(self.scene.camera.position, 10.5),
+                    )
+            elif event in ("player_hit", "laser_hit"):
                 self.camera_shaker.add(0.65)
             elif event == "escaped":
                 self.particles.burst(
@@ -609,6 +892,12 @@ class VaultBreakGame:
             return
         for idx, holder in enumerate(self._relic_holders):
             holder.visible = not self.sim.relics[idx]
+        for idx, gnode in enumerate(self._gold_nodes):
+            gnode.visible = not self.sim.gold[idx]
+
+        laser_states = self.sim.active_lasers()
+        for idx, beam in enumerate(self._laser_beam_nodes):
+            beam.visible = laser_states[idx]
 
         gate_node = self._gate_node or self.scene.find_by_id("security_gate")
         if gate_node is not None:
@@ -623,6 +912,13 @@ class VaultBreakGame:
                 gate_node.visible = t < 0.99
             else:
                 gate_node.visible = True
+
+        if self._banner_tip_node is not None:
+            sway = math.sin(self.sim.time * 2.2) * 0.16
+            self._banner_tip_node.transform = Transform(
+                position=Vec3(0.0, -0.75, 0.0),
+                rotation=Quat.from_axis_angle(Vec3(1.0, 0.0, 0.0), sway),
+            )
 
         if self._switch_lever_node is not None:
             self._switch_lever_node.material = (
@@ -646,8 +942,19 @@ class VaultBreakGame:
                     position=Vec3(sentinel.position.x, 0.0, sentinel.position.z),
                     rotation=Quat.from_axis_angle(Vec3.UP, -sentinel.yaw),
                 )
+            if idx < len(self._sentinel_cones):
+                cone_node = self._sentinel_cones[idx]
+                if sentinel.state == "chase":
+                    cone_node.material = self._mat_cone_chase
+                elif sentinel.state == "alert":
+                    cone_node.material = self._mat_cone_alert
+                else:
+                    cone_node.material = self._mat_cone_patrol
             if idx < len(self.sentinel_machines):
                 machine = self.sentinel_machines[idx]
+                vel = sentinel.agent.body.velocity
+                speed_mag = math.hypot(vel.x, vel.z)
+                machine.set_parameter("speed", speed_mag)
                 machine.set_parameter("alertness", sentinel.alertness)
                 pose = machine.advance(dt)
                 remapped = {
@@ -661,12 +968,31 @@ class VaultBreakGame:
                 apply_pose(self.scene, remapped, mask={"position", "rotation"})
 
         if self._scanner_tip_node is not None:
-            if self.sim.alert_level >= 1.5:
+            if self.sim.cloak_timer > 0.0:
+                self._scanner_tip_node.material = self._mat_tip_cloaked
+            elif self.sim.alert_level >= 1.5:
                 self._scanner_tip_node.material = self._mat_tip_spotted
             elif self.sim.alert_level >= 0.5:
                 self._scanner_tip_node.material = self._mat_tip_alert
             else:
                 self._scanner_tip_node.material = self._mat_tip_hidden
+
+    def _has_nearby_interactive(self, origin: Vec3, radius: float = 4.6) -> bool:
+        limit_sq = radius * radius
+        level = self.sim.level
+        if not self.sim.gate_open:
+            sw = level.world_center(level.switch_cell, 0.85)
+            dx, dy, dz = sw.x - origin.x, sw.y - origin.y, sw.z - origin.z
+            if dx * dx + dy * dy + dz * dz <= limit_sq:
+                return True
+        for idx, collected in enumerate(self.sim.relics):
+            if collected:
+                continue
+            rp = level.world_center(level.relic_cells[idx], 1.05)
+            dx, dy, dz = rp.x - origin.x, rp.y - origin.y, rp.z - origin.z
+            if dx * dx + dy * dy + dz * dz <= limit_sq:
+                return True
+        return False
 
     def _update_picking(self, actions: ActionState) -> None:
         if self.scene is None or self.intro_active or self.sim.outcome != "active":
@@ -674,6 +1000,9 @@ class VaultBreakGame:
             return
         self._sync_camera_and_rig()
         cam = self.scene.camera
+        if not self._has_nearby_interactive(cam.position):
+            self.last_crosshair_hit = None
+            return
         hit = raycast_scene(
             self.scene,
             Ray(cam.position, cam.forward()),
@@ -706,6 +1035,14 @@ class VaultBreakGame:
             return "(F) CLAIM RELIC"
         return None
 
+    def _scan_summary_label(self) -> str | None:
+        if self.sim.scan_timer <= 0.0:
+            return None
+        relics = sum(1 for item in self.last_scan_overlaps if "relic" in item.node_name)
+        sentinels = sum(1 for item in self.last_scan_overlaps if "sentinel" in item.node_name)
+        lasers = sum(1 for item in self.last_scan_overlaps if "laser_beam" in item.node_name)
+        return f"SCANNER: {relics} RELIC PART - {sentinels} SENTINEL - {lasers} LASER"
+
     def update(self, dt: float, actions: ActionState) -> None:
         """Advance one fixed simulation and presentation step."""
         dt = max(0.0, float(dt))
@@ -714,6 +1051,9 @@ class VaultBreakGame:
 
         if "restart" in actions.pressed:
             self.reset()
+            return
+        if "next_floor" in actions.pressed:
+            self._next_floor()
             return
 
         if self.intro_active:
@@ -735,6 +1075,12 @@ class VaultBreakGame:
             self._sync_scene_nodes(dt)
             if self.lifecycle is not None and dt > 0.0:
                 self.lifecycle.update(dt)
+            if self.sweeper_presenter is not None and dt > 0.0:
+                self.sweeper_presenter.step(
+                    self.scene,
+                    dt,
+                    self.sim.level.static_colliders(gate_open=self.sim.gate_open),
+                )
         if dt > 0.0:
             world_pose = self.animations.advance(dt)
             if self.scene is not None:
@@ -770,7 +1116,7 @@ class VaultBreakGame:
     def status(self) -> str:
         """Return compact HUD status string."""
         return (
-            f"relics {self.sim.relics_collected}/3 - "
+            f"F{self.sim.floor} relics {self.sim.relics_collected}/3 - "
             f"hp {self.sim.integrity}/{self.sim.max_integrity} - "
             f"{self.sim.outcome}"
         )
@@ -784,6 +1130,7 @@ class VaultBreakGame:
             self._crosshair_label(),
             intro_active=self.intro_active,
             show_minimap=self.show_minimap,
+            scan_summary=self._scan_summary_label(),
         )
 
     def testbed_report(self) -> dict[str, object]:
@@ -794,5 +1141,18 @@ class VaultBreakGame:
 class VaultBreakGameLive(VaultBreakGame):
     """Interactive desktop variant with profile persistence enabled."""
 
-    def __init__(self, *, seed: int = 42, skip_intro: bool = False) -> None:
-        super().__init__(seed=seed, skip_intro=skip_intro, persist=True)
+    def __init__(
+        self,
+        *,
+        seed: int = 42,
+        skip_intro: bool = False,
+        floor: int = 1,
+        difficulty: str = "standard",
+    ) -> None:
+        super().__init__(
+            seed=seed,
+            skip_intro=skip_intro,
+            persist=True,
+            floor=floor,
+            difficulty=difficulty,
+        )

@@ -48,8 +48,11 @@ if __name__ == "__main__":
 
     print(f"SEED: {seed}")
     print(f"WORLD-DELTA: distance=0.00->{sim.distance_moved:.2f}")
+    print(f"WORLD-DELTA: floor=1->{sim.floor}")
     print(f"WORLD-DELTA: score=0->{sim.score}")
+    print(f"WORLD-DELTA: gold=0->{sim.gold_collected}")
     print(f"WORLD-DELTA: relics=0->{sim.relics_collected}")
     print(f"WORLD-DELTA: gate_open=False->{sim.gate_open}")
     print(f"WORLD-DELTA: outcome=active->{sim.outcome}")
+    print(f"WORLD-DELTA: rank=NONE->{sim.rank}")
     print("OK: scripted drive complete")

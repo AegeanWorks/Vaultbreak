@@ -6,14 +6,14 @@
 ---
 
 ## 📊 Codebase Metrics
-- **Total Python Modules**: `20`
-- **Total Classes**: `8`
-- **Total Top-Level Functions**: `58`
-- **Total Class Methods**: `60`
-- **Total Source Lines**: `3807`
+- **Total Python Modules**: `22`
+- **Total Classes**: `11`
+- **Total Top-Level Functions**: `88`
+- **Total Class Methods**: `73`
+- **Total Source Lines**: `5796`
 
 ## 🧭 Map Coverage
-- **Indexed**: python (`20` module(s))
+- **Indexed**: python (`22` module(s))
 - **Not indexed by this map**: none (no non-Python source files were found)
 
 ---
@@ -23,7 +23,7 @@
 ### [`demo.py`](demo.py)
 > *Headless scripted drive: prints WORLD-DELTA lines, no input, exits 0.*
 
-**Size**: `55` lines
+**Size**: `58` lines
 
 **Functions:**
 - `def _parse_seed(argv)`
@@ -33,7 +33,7 @@
 ### [`inventory.py`](inventory.py)
 > *Project-owned UI inventory: one `kind|name|locator` line per control.*
 
-**Size**: `21` lines
+**Size**: `28` lines
 
 ---
 
@@ -51,13 +51,25 @@
 ---
 
 ### [`scripts/capture.py`](scripts/capture.py)
-> *Capture deterministic headless VaultBreak screenshots and JSON frame reports.*
+> *Capture deterministic headless VaultBreak screenshots, replay log, and theme WAV.*
 
-**Size**: `155` lines
+**Size**: `200` lines
 
 **Functions:**
+- `def export_bot_replay(out_path, *, seed, floor)` - *Record a deterministic full-escape HeistBot CommandLog compatible with ``play.py --replay``.*
 - `def capture_shot(mode, out_path, report_path, *, width, height, seed, frames)` - *Drive VaultBreak headlessly and capture one PNG + optional JSON report.*
-- `def capture_all_evidence(evidence_dir)` - *Generate the standard VaultBreak evidence suite under ``evidence/``.*
+- `def capture_all_evidence(evidence_dir)` - *Generate the standard VaultBreak v2 evidence suite under ``evidence/``.*
+- `def main(argv)`
+
+---
+
+### [`scripts/route_evidence.py`](scripts/route_evidence.py)
+> *Capture deterministic headless Keystone camera-path evidence routes for VaultBreak.*
+
+**Size**: `109` lines
+
+**Functions:**
+- `def run_route_evidence(out_dir, *, width, height, frames, seed, floor, compare)` - *Run a 3-checkpoint CameraPath evidence capture and optional diff.*
 - `def main(argv)`
 
 ---
@@ -75,13 +87,14 @@
 ### [`tests/test_game.py`](tests/test_game.py)
 > *Tests for VaultBreak GameModule contract, input bindings, picking, HUD, and bot.*
 
-**Size**: `144` lines
+**Size**: `191` lines
 
 **Functions:**
 - `def test_gamemodule_contract_and_describe()`
 - `def test_bind_input_has_no_unbound_or_unknown_keys()`
 - `def test_determinism_and_full_state()`
 - `def test_raycast_crosshair_flips_switch()`
+- `def test_pulse_scanner_cloak_and_floor_cycling()`
 - `def test_intro_camera_path_and_skip()`
 - `def test_ui_actions_and_hud_drawing()`
 - `def test_heist_bot_escapes_and_game_drives()`
@@ -89,28 +102,32 @@
 ---
 
 ### [`tests/test_keystone_integration.py`](tests/test_keystone_integration.py)
-> *Integration tests covering Keystone project validation, web API, playtest, and GL capture.*
+> *Integration tests covering validation, web API, playtest, export, replay, and GL.*
 
-**Size**: `105` lines
+**Size**: `158` lines
 
 **Functions:**
 - `def test_validate_project_passes()`
+- `def test_export_project_bundle(tmp_path)`
+- `def test_bot_escape_replay_log_verified()`
 - `def test_keystone_web_api_endpoints()`
 - `def test_keystone_playtest_policies()`
 - `def test_headless_opengl_render_and_report(tmp_path)`
+- `def test_evidence_route_capture_and_diff(tmp_path)`
 
 ---
 
 ### [`tests/test_sim.py`](tests/test_sim.py)
-> *Unit tests for VaultBreak deterministic level layout and simulation.*
+> *Unit tests for VaultBreak multi-floor levels, stealth mechanics, and determinism.*
 
-**Size**: `133` lines
+**Size**: `187` lines
 
 **Functions:**
-- `def test_level_reachability_and_gate_isolation()`
+- `def test_all_three_floors_reachability_and_validation()`
 - `def test_player_grounding_wall_collision_step_up_and_jump()`
-- `def test_triggers_relics_alarm_and_extraction_win()`
-- `def test_sentinel_patrol_decoy_and_los_occlusion()`
+- `def test_directional_vision_cone_and_suspicion_ramp()`
+- `def test_lasers_gold_abilities_and_ghost_rank()`
+- `def test_heist_bot_escapes_all_three_floors(floor)`
 - `def test_full_state_sections_and_replay_determinism()`
 
 ---
@@ -118,15 +135,18 @@
 ### [`tests/test_testbed_subsystems.py`](tests/test_testbed_subsystems.py)
 > *Tests verifying every wired Keystone subsystem in the VaultBreak testbed.*
 
-**Size**: `193` lines
+**Size**: `332` lines
 
 **Functions:**
 - `def test_testbed_report_reflective_coverage_and_determinism()`
 - `def test_library_roundtrips_and_material_graph(tmp_path)`
 - `def test_asset_registry_files_and_content_digests()`
 - `def test_spatial_audio_attenuation_and_mixer_render()`
+- `def test_soundtrack_wav_roundtrip(tmp_path)`
 - `def test_profile_versioned_store_migration_and_quarantine(tmp_path)`
 - `def test_component_lifecycle_and_sentinel_state_machine()`
+- `def test_skinning_gltf_root_motion_and_blendspace(tmp_path)`
+- `def test_culling_instancing_merge_history_and_audit_trail()`
 - `def test_camera_rig_overlay_excluded_from_picking_and_batches()`
 
 ---
@@ -142,9 +162,9 @@
 ---
 
 ### [`vaultbreak/anim.py`](vaultbreak/anim.py)
-> *Deterministic animations, state machines, and lifecycle components for VaultBreak.*
+> *Deterministic animations, BlendSpace1D, RootMotion, and lifecycle components.*
 
-**Size**: `261` lines
+**Size**: `365` lines
 
 **Classes:**
 - `class RelicBobComponent` - *Lifecycle-driven bobbing and rotation component for relic crystals.*
@@ -153,20 +173,28 @@
   - Method `.stop(ctx)`
 
 **Functions:**
-- `def build_sentinel_clips()` - *Return the three sentinel animation clips used by the state machine.*
-- `def build_sentinel_state_machine()` - *Create the parameter-driven state machine for a vault sentinel.*
+- `def build_sentinel_clips()` - *Return sentinel animation clips used by state machine and blend space.*
+- `def build_sentinel_blend_space()` - *Create a 1D locomotion blend space driven by sentinel speed.*
+- `def build_sentinel_state_machine()` - *Create the parameter-driven state machine with BlendSpace1D patrol.*
+- `def build_sweeper_root_motion(level)` - *Create a looping root-motion sweeper drone for the Entry Vestibule.*
 - `def build_world_animator()` - *Create the Engine-visible AnimationController for vault mechanisms.*
 
 ---
 
 ### [`vaultbreak/assets.py`](vaultbreak/assets.py)
-> *Procedural assets, MaterialGraph, Prefabs, CameraPath, and Keystone libraries.*
+> *Procedural OBJ/PNG/glTF assets, skinned meshes, MaterialGraph, Prefabs, and Keystone libraries.*
 
-**Size**: `390` lines
+**Size**: `644` lines
 
 **Functions:**
 - `def _pedestal_obj_text()` - *Generate a clean octagonal stone pedestal OBJ with UVs and normals.*
-- `def ensure_source_assets(project_dir)` - *Ensure ``assets/relic_pedestal.obj`` and ``assets/vault_tile.png`` exist.*
+- `def _guardian_gltf_text()` - *Generate a valid glTF 2.0 monument asset with embedded binary buffer.*
+- `def build_skinned_banner_mesh()` - *Build a 2-bone skinned double-sided Sanctum banner MeshData.*
+- `def build_archway_mesh()` - *Build a stone doorway archway using MeshBuilder.*
+- `def build_gold_pile_mesh()` - *Build a stacked bullion stash using MeshBuilder.*
+- `def build_relic_meshes()` - *Return distinct procedural meshes for Golden Idol, Azure Prism, Crimson Core.*
+- `def build_vision_cone_mesh(radius, half_angle_rad)` - *Build a translucent-style floor wedge mesh showing sentinel vision cone.*
+- `def ensure_source_assets(project_dir)` - *Ensure ``.obj``, ``.png``, and ``.gltf`` assets exist on disk.*
 - `def build_relic_material_graph()` - *Build a declarative PBR MaterialGraph for VaultBreak's relic crystals.*
 - `def build_relic_prefab(pedestal_mesh, crystal_mesh, halo_mesh, pedestal_mat, crystal_mat, halo_mat)` - *Build a reusable 3-node relic prefab with a RelicBobComponent.*
 - `def build_intro_camera_path(level)` - *Build the 2.0-second vault flyover camera path into player spawn.*
@@ -179,7 +207,7 @@
 ### [`vaultbreak/audio.py`](vaultbreak/audio.py)
 > *Deterministic synth audio mixer and 3D spatial sound attenuation for VaultBreak.*
 
-**Size**: `100` lines
+**Size**: `113` lines
 
 **Classes:**
 - `class VaultAudio` - *Manages synth event cues and 3D spatial audio sources for sentinels.*
@@ -192,12 +220,12 @@
 ---
 
 ### [`vaultbreak/bot.py`](vaultbreak/bot.py)
-> *Deterministic headless heist solver bot proving VaultBreak is winnable.*
+> *Deterministic headless heist solver bot across all 3 VaultBreak floors.*
 
-**Size**: `133` lines
+**Size**: `162` lines
 
 **Classes:**
-- `class HeistBot` - *Navigates the vault via A* to flip the switch, grab 3 relics, and escape.*
+- `class HeistBot` - *Navigates any VaultBreak floor via A*, decoys, cloak, and laser avoidance.*
   - Method `.__init__()`
   - Method `._current_target(sim)`
   - Method `._plan(sim)`
@@ -205,31 +233,37 @@
 
 **Functions:**
 - `def _wrap_angle(angle)`
-- `def run_heist_bot(seed, max_frames)` - *Run ``HeistBot`` through ``VaultBreakGame`` and return the finished game.*
+- `def run_heist_bot_sim(seed, *, floor, difficulty, max_frames)` - *Run ``HeistBot`` on ``VaultSim`` and return the finished simulation.*
 
 ---
 
 ### [`vaultbreak/game.py`](vaultbreak/game.py)
-> *VaultBreak GameModule adapter connecting VaultSim to Keystone Engine.*
+> *VaultBreak v2 GameModule adapter connecting VaultSim to Keystone Engine.*
 
-**Size**: `798` lines
+**Size**: `1158` lines
 
 **Classes:**
-- `class VaultBreakGame` - *Keystone GameModule for VaultBreak, the 3D relic heist testbed.*
-  - Method `.__init__(*, seed, skip_intro, persist)`
+- `class VaultBreakGame` - *Keystone GameModule for VaultBreak, the 3D stealth relic heist testbed.*
+  - Method `.__init__(*, seed, skip_intro, persist, floor, difficulty)`
   - Method `._build_particles()`
   - Method `.bind_input(mapping)` - *Bind VaultBreak gameplay controls on top of Keystone defaults.*
   - Method `.actions()` - *Declare axes and buttons supported by VaultBreak.*
   - Method `.ui_actions()` - *Add VaultBreak actions to Keystone's built-in pause menu.*
   - Method `._skip_intro()`
   - Method `._toggle_minimap()`
+  - Method `._toggle_music()`
+  - Method `._next_floor()`
+  - Method `._cycle_difficulty()`
   - Method `.reset()` - *Reset heist simulation, scene, animations, particles, and intro path.*
-  - Method `.build_scene()` - *Construct the full PBR/Shadow/Bloom VaultBreak scene.*
+  - Method `._find_guardian_position()`
+  - Method `.build_scene()` - *Construct the full PBR/Shadow/Bloom/Sprite/Skinned VaultBreak scene.*
   - Method `._sync_camera_and_rig()`
   - Method `._consume_events()`
   - Method `._sync_scene_nodes(dt)`
+  - Method `._has_nearby_interactive(origin, radius)`
   - Method `._update_picking(actions)`
   - Method `._crosshair_label()`
+  - Method `._scan_summary_label()`
   - Method `.update(dt, actions)` - *Advance one fixed simulation and presentation step.*
   - Method `.snapshot()` - *Return JSON-safe simulation snapshot plus presentation flags.*
   - Method `.full_state()` - *Return hidden replay state for Keystone full_state_hash verification.*
@@ -237,35 +271,54 @@
   - Method `.draw_ui(canvas, state)` - *Render VaultBreak's HUD overlay on Keystone's Canvas.*
   - Method `.testbed_report()` - *Return the unified JSON-safe Keystone subsystem testbed report.*
 - `class VaultBreakGameLive` - *Interactive desktop variant with profile persistence enabled.*
-  - Method `.__init__(*, seed, skip_intro)`
+  - Method `.__init__(*, seed, skip_intro, floor, difficulty)`
 
 ---
 
 ### [`vaultbreak/level.py`](vaultbreak/level.py)
-> *Deterministic VaultBreak dungeon floorplan, TileMap, colliders, and NavGrids.*
+> *Multi-floor VaultBreak dungeon floorplans, TileMaps, lasers, and NavGrids.*
 
-**Size**: `201` lines
+**Size**: `408` lines
 
 **Classes:**
-- `class VaultLevel` - *Immutable spatial definition of the VaultBreak heist level.*
+- `class DifficultySpec` - *Gameplay tuning parameters for one VaultBreak difficulty tier.*
+- `class LaserBarrier` - *A cycling security laser tripwire across one grid cell.*
+- `class _FloorSpec`
+- `class VaultLevel` - *Immutable spatial definition of one VaultBreak heist floor.*
   - Method `.world_center(cell, y)` - *Return the world-space center of grid ``cell`` at height ``y``.*
   - Method `.cell_from_world(position)` - *Convert a world XZ position to the clamped integer grid cell.*
   - Method `.nearest_open_cell(position, *, gate_open)` - *Return ``cell_from_world`` if open, or the nearest open neighbor.*
   - Method `.static_colliders(*, gate_open)` - *Return world AABBs for floor, dais, walls, and locked gate.*
 
 **Functions:**
-- `def build_vault_level()` - *Parse ``VAULT_LAYOUT`` into a validated ``VaultLevel``.*
+- `def is_laser_active(laser, sim_time)` - *Return whether ``laser`` is emitting at ``sim_time``.*
+- `def get_difficulty(name)` - *Return validated ``DifficultySpec`` or raise ``KeystoneError``.*
+- `def build_vault_level(floor)` - *Parse floor ``1..3`` into a validated ``VaultLevel``.*
+
+---
+
+### [`vaultbreak/music.py`](vaultbreak/music.py)
+> *Deterministic procedural synth stealth soundtrack using Keystone audio core.*
+
+**Size**: `91` lines
+
+**Functions:**
+- `def _envelope_clip(clip, attack, release)` - *Apply a smooth linear attack/release envelope to avoid clicks.*
+- `def _mix_into(buffer, clip, delay_seconds, gain)` - *Accumulate ``clip`` multiplied by ``gain`` into ``buffer`` at ``delay_seconds``.*
+- `def build_soundtrack_clip(seed, bars)` - *Synthesize a deterministic 4.0-second stealth synth loop.*
+- `def render_soundtrack(out_path, seed)` - *Write VaultBreak's deterministic WAV loop atomically and return its path.*
 
 ---
 
 ### [`vaultbreak/profile.py`](vaultbreak/profile.py)
-> *Versioned atomic profile persistence for VaultBreak using Keystone VersionedStore.*
+> *Versioned atomic profile persistence (v3) using Keystone VersionedStore.*
 
-**Size**: `107` lines
+**Size**: `150` lines
 
 **Functions:**
 - `def _default_profile()`
 - `def _migrate_v1_to_v2(data)`
+- `def _migrate_v2_to_v3(data)`
 - `def _validate_profile(data)`
 - `def make_store(path)` - *Return a configured VersionedStore for VaultBreak player records.*
 - `def load_profile(path)` - *Load the persisted profile, recovering via migration/backup/quarantine.*
@@ -274,58 +327,69 @@
 ---
 
 ### [`vaultbreak/sim.py`](vaultbreak/sim.py)
-> *Pure deterministic VaultBreak simulation using Keystone core modules.*
+> *Deterministic multi-floor stealth simulation for VaultBreak.*
 
-**Size**: `508` lines
+**Size**: `710` lines
 
 **Classes:**
 - `class SentinelState` - *Mutable state for one patrolling/pursuing vault sentinel.*
   - Property `.position`
 - `class VaultSim` - *Deterministic fixed-step simulation for the VaultBreak relic heist.*
-  - Method `.__init__(seed, level)`
+  - Method `.__init__(seed, level, *, floor, difficulty)`
   - Method `._populate_broadphase()`
   - Method `._init_sentinels()`
   - Property `.relics_collected`
   - Property `.alert_level`
+  - Property `.max_suspicion`
+  - Method `.active_lasers()` - *Return active state for each floor laser barrier.*
   - Method `.eye_position()` - *Return the player's first-person eye position.*
   - Method `.forward_horizontal()` - *Return the horizontal unit forward vector for player yaw.*
   - Method `.right_horizontal()` - *Return the horizontal unit right vector for player yaw.*
   - Method `._colliders_near(box)`
   - Method `._trigger_volumes()`
-  - Method `.flip_switch()` - *Unlock the inner sanctum gate and allow sentinels to path through.*
+  - Method `.flip_switch()` - *Unlock the inner sanctum gate, disable lasers, and allow sentinels through.*
   - Method `.collect_relic(index)` - *Collect relic ``index`` if not already taken.*
+  - Method `.collect_gold(index)` - *Collect bonus gold cache ``index``.*
   - Method `.deploy_decoy()` - *Emit an acoustic decoy ping in front of the player to lure nearest sentinel.*
+  - Method `.activate_scan()` - *Activate the Pulse Scanner sonar ring.*
+  - Method `.activate_cloak()` - *Activate Shadow Veil cloak to shrink detection cones and bypass lasers.*
   - Method `._lure_nearest_sentinel(cell, *, duration)`
   - Method `._has_line_of_sight(origin, target, *, max_range)`
+  - Method `._sentinel_detects_player(sentinel, sprinting)` - *Return ``(detected, speed_factor)`` using directional cone + hearing.*
+  - Method `._apply_damage(event_name)`
   - Method `._update_player(dt, actions, sprinting)`
   - Method `._update_triggers_and_actions(actions)`
   - Method `._complete_escape()`
   - Method `._update_sentinels(dt, sprinting)`
   - Method `.step(dt, actions)` - *Advance the VaultBreak simulation by ``dt`` seconds.*
   - Method `.snapshot()` - *Return the JSON-safe public simulation snapshot.*
-  - Method `.full_state()` - *Return hidden replay-critical state under Keystone STATE_SECTIONS.*
+  - Method `.full_state()` - *Return hidden replay state under Keystone STATE_SECTIONS.*
 
 ---
 
 ### [`vaultbreak/testbed.py`](vaultbreak/testbed.py)
 > *Unified JSON-safe Keystone subsystem testbed report for VaultBreak.*
 
-**Size**: `110` lines
+**Size**: `247` lines
 
 **Functions:**
+- `def _sprite_count(scene)`
+- `def _skinning_report(scene)`
+- `def _gltf_report()`
+- `def _agents_report(game, sim)`
 - `def build_testbed_report(game)` - *Return one JSON-safe aggregate report covering every wired Keystone system.*
 
 ---
 
 ### [`vaultbreak/ui.py`](vaultbreak/ui.py)
-> *Presentation-only VaultBreak HUD, minimap, crosshair, and outcome overlays.*
+> *Presentation-only VaultBreak HUD, minimap, suspicion meter, radar, and debrief.*
 
-**Size**: `237` lines
+**Size**: `329` lines
 
 **Functions:**
 - `def _stealth_label(sim)`
 - `def _objective_text(sim)`
 - `def _draw_minimap(canvas, state, sim)`
-- `def draw_vault_hud(canvas, state, sim, crosshair_label, *, intro_active, show_minimap)` - *Draw VaultBreak's status card, crosshair, objective panel, and minimap.*
+- `def draw_vault_hud(canvas, state, sim, crosshair_label, *, intro_active, show_minimap, scan_summary)` - *Draw VaultBreak's status card, suspicion meter, scan banner, and minimap.*
 
 ---
