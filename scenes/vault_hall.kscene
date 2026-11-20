@@ -1,0 +1,643 @@
+{
+  "camera": {
+    "far": 1000.0,
+    "fov_y": 60.0,
+    "near": 0.1,
+    "pitch": 0.0,
+    "position": [
+      5.0,
+      1.55,
+      21.0
+    ],
+    "yaw": 0.0
+  },
+  "environment": {
+    "ambient": [
+      0.16,
+      0.17,
+      0.2
+    ],
+    "background": [
+      0.045,
+      0.055,
+      0.075
+    ],
+    "bloom": {
+      "enabled": true
+    },
+    "color": {
+      "enabled": true
+    },
+    "culling": {
+      "enabled": true
+    },
+    "fog_density": 0.012,
+    "light": {
+      "color": [
+        0.95,
+        0.96,
+        1.0
+      ],
+      "direction": [
+        -0.3040605699341485,
+        -0.8687444855261386,
+        -0.3909350184867624
+      ],
+      "intensity": 1.05
+    },
+    "point_light": {
+      "color": [
+        1.0,
+        0.85,
+        0.35
+      ],
+      "intensity": 2.2,
+      "position": [
+        5.0,
+        1.7,
+        5.0
+      ],
+      "radius": 9.0
+    },
+    "point_lights": [
+      {
+        "color": [
+          1.0,
+          0.85,
+          0.35
+        ],
+        "intensity": 2.2,
+        "position": [
+          5.0,
+          1.7,
+          5.0
+        ],
+        "radius": 9.0
+      },
+      {
+        "color": [
+          1.0,
+          0.85,
+          0.35
+        ],
+        "intensity": 2.2,
+        "position": [
+          27.0,
+          1.7,
+          5.0
+        ],
+        "radius": 9.0
+      },
+      {
+        "color": [
+          1.0,
+          0.85,
+          0.35
+        ],
+        "intensity": 2.2,
+        "position": [
+          17.0,
+          1.7,
+          5.0
+        ],
+        "radius": 9.0
+      }
+    ],
+    "post": {
+      "anti_alias": "none",
+      "enabled": true,
+      "exposure": 1.12,
+      "tone": "none",
+      "vignette": 0.28
+    },
+    "shadow": {
+      "enabled": true
+    },
+    "sky": [
+      0.01,
+      0.015,
+      0.04
+    ],
+    "sprites": {
+      "enabled": true
+    }
+  },
+  "name": "vault_hall",
+  "next_id": 1,
+  "nodes": [
+    {
+      "components": [],
+      "id": "vault_level",
+      "layer": "default",
+      "material": "material.vault_floor",
+      "mesh": "mesh.vault_tilemap",
+      "name": "vault_level",
+      "parent_id": null,
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "tilemap",
+        "world"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_slot_0",
+      "layer": "default",
+      "material": null,
+      "mesh": null,
+      "name": "relic_slot_0",
+      "parent_id": null,
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [],
+      "transform": {
+        "position": [
+          5.0,
+          0.0,
+          5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_0:relic_pedestal",
+      "layer": "default",
+      "material": "material.pedestal",
+      "mesh": "mesh.relic_pedestal",
+      "name": "relic_pedestal",
+      "parent_id": "relic_slot_0",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "pedestal",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "data": {
+            "amplitude": 0.14,
+            "base_y": 1.05,
+            "elapsed": 0.0,
+            "speed": 2.6,
+            "spin_speed": 1.6
+          },
+          "type": "RelicBobComponent"
+        }
+      ],
+      "id": "relic_0:relic_crystal",
+      "layer": "default",
+      "material": "material.relic_gold",
+      "mesh": "mesh.relic_crystal",
+      "name": "relic_crystal",
+      "parent_id": "relic_slot_0",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "pickup",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          1.05,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_0:relic_halo",
+      "layer": "default",
+      "material": "material.relic_halo",
+      "mesh": "mesh.relic_halo",
+      "name": "relic_halo",
+      "parent_id": "relic_slot_0",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "marker",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.04,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.15,
+          0.08,
+          1.15
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_slot_1",
+      "layer": "default",
+      "material": null,
+      "mesh": null,
+      "name": "relic_slot_1",
+      "parent_id": null,
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [],
+      "transform": {
+        "position": [
+          27.0,
+          0.0,
+          5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_1:relic_pedestal",
+      "layer": "default",
+      "material": "material.pedestal",
+      "mesh": "mesh.relic_pedestal",
+      "name": "relic_pedestal",
+      "parent_id": "relic_slot_1",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "pedestal",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "data": {
+            "amplitude": 0.14,
+            "base_y": 1.05,
+            "elapsed": 0.0,
+            "speed": 2.6,
+            "spin_speed": 1.6
+          },
+          "type": "RelicBobComponent"
+        }
+      ],
+      "id": "relic_1:relic_crystal",
+      "layer": "default",
+      "material": "material.relic_gold",
+      "mesh": "mesh.relic_crystal",
+      "name": "relic_crystal",
+      "parent_id": "relic_slot_1",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "pickup",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          1.05,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_1:relic_halo",
+      "layer": "default",
+      "material": "material.relic_halo",
+      "mesh": "mesh.relic_halo",
+      "name": "relic_halo",
+      "parent_id": "relic_slot_1",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "marker",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.04,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.15,
+          0.08,
+          1.15
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_slot_2",
+      "layer": "default",
+      "material": null,
+      "mesh": null,
+      "name": "relic_slot_2",
+      "parent_id": null,
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [],
+      "transform": {
+        "position": [
+          17.0,
+          0.0,
+          5.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_2:relic_pedestal",
+      "layer": "default",
+      "material": "material.pedestal",
+      "mesh": "mesh.relic_pedestal",
+      "name": "relic_pedestal",
+      "parent_id": "relic_slot_2",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "pedestal",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [
+        {
+          "data": {
+            "amplitude": 0.14,
+            "base_y": 1.05,
+            "elapsed": 0.0,
+            "speed": 2.6,
+            "spin_speed": 1.6
+          },
+          "type": "RelicBobComponent"
+        }
+      ],
+      "id": "relic_2:relic_crystal",
+      "layer": "default",
+      "material": "material.relic_gold",
+      "mesh": "mesh.relic_crystal",
+      "name": "relic_crystal",
+      "parent_id": "relic_slot_2",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "pickup",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          1.05,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "components": [],
+      "id": "relic_2:relic_halo",
+      "layer": "default",
+      "material": "material.relic_halo",
+      "mesh": "mesh.relic_halo",
+      "name": "relic_halo",
+      "parent_id": "relic_slot_2",
+      "prefab_base": null,
+      "prefab_link": null,
+      "scene_group": null,
+      "sprite": null,
+      "tags": [
+        "marker",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.04,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.15,
+          0.08,
+          1.15
+        ]
+      },
+      "visible": true
+    }
+  ],
+  "root": {
+    "transform": {
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "visible": true
+  },
+  "schema": 6
+}

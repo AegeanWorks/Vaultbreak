@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "vaultbreak",
+  "repo": "Vaultbreak",
+  "has_ui": false,
+  "ui_kind": "library",
+  "palette": [
+    "#120f07",
+    "#2b3012",
+    "#f5d466",
+    "#99f58e"
+  ],
+  "motif": "terminal",
+  "layout": "wave",
+  "assets": {
+    "logo": {
+      "path": "assets/logo.svg",
+      "status": "pending_review",
+      "commit": "",
+      "generated_at": "2026-11-20T22:05:28",
+      "review": null
+    },
+    "social_preview": {
+      "path": "assets/social-preview.svg",
+      "status": "pending_review",
+      "commit": "",
+      "generated_at": "2026-11-20T22:05:28",
+      "review": null
+    }
+  },
+  "screenshots": []
+}

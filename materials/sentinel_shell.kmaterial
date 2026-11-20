@@ -1,0 +1,20 @@
+{
+  "checker_scale": 0.0,
+  "color": [
+    0.18,
+    0.24,
+    0.34
+  ],
+  "emissive": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "metallic": 0.75,
+  "name": "sentinel_shell",
+  "roughness": 0.25,
+  "schema": 1,
+  "shininess": 32.0,
+  "specular": 0.8,
+  "texture": null
+}

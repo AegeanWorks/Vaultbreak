@@ -1,5 +1,132 @@
 {
   "version": 1,
-  "active_task": null,
-  "checkpoints": []
+  "active_task": {
+    "task_id": "vaultbreak-testbed-v1",
+    "last_phase": "phase 4",
+    "active_phase": 4,
+    "status": "in_progress",
+    "updated_at": 1795203627.2261655,
+    "owner": "antigravity:1",
+    "lease_until": 1795210827.2261655,
+    "started_by": "antigravity:1",
+    "continuations": [],
+    "workspaces": [
+      {
+        "name": "vaultbreak",
+        "path": "projects/vaultbreak"
+      }
+    ]
+  },
+  "checkpoints": [
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "phase 2",
+      "phase_num": 2,
+      "description": "[1/6] Plan and scaffold VaultBreak 3D relic heist testbed for Keystone Engine",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795201590.0364869,
+      "timestamp_str": "2026-11-20 22:06:30",
+      "agent": "antigravity:1",
+      "impact_assessment": {
+        "why": "Create a new playable 3D game project that genuinely exercises Keystone Engine's modern runtime, navigation, physics, rendering, library, and tooling contracts after shooter was archived.",
+        "benefits": "Live consumer validating TileMap, CharacterController, SpatialGrid, TriggerTracker, NavAgent, picking, CameraRig/Path/Shaker, MaterialGraph, libraries, spatial audio, particles, persistence, replay, and web console compatibility.",
+        "risks": "contract: Keystone API drift or unbound keys; dependency: sibling keystone import path; concurrency: none (single-threaded fixed-step sim); state: TileMap floor slab omission or profile writes polluting tests.",
+        "mitigation": "Pin all Keystone calls to verified v0.45.0 signatures, add explicit floor AABB excluded from NavGrid, isolate profile writes in conftest.py, and gate with aikit.py check vaultbreak."
+      },
+      "plan_digest": "186b957154a2dee19532500dd8d7bd6718f2035a003bdf26ad89c8729edf842a",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[2/6] Implemented VaultLevel TileMap/NavGrid and deterministic VaultSim with passing unit tests",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795201930.6110268,
+      "timestamp_str": "2026-11-20 22:12:10",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[3/6] Added assets, MaterialGraph, libraries, animations, spatial audio, and VersionedStore persistence",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795202068.5411499,
+      "timestamp_str": "2026-11-20 22:14:28",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[4/6] Wired VaultBreakGame, HUD, testbed_report, HeistBot, capture script, and compat drivers",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795202634.4374552,
+      "timestamp_str": "2026-11-20 22:23:54",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "phase 3",
+      "phase_num": 3,
+      "description": "[5/6] Completed 23-test Keystone testbed suite and verified 960x540 headless render evidence",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795203325.3817403,
+      "timestamp_str": "2026-11-20 22:35:25",
+      "agent": "antigravity:1",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-testbed-v1",
+      "phase": "phase 4",
+      "phase_num": 4,
+      "description": "[6/6] Verified all 23 tests, 9/9 AIKit gates, Keystone project validation, and headless evidence renders",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795203627.2261655,
+      "timestamp_str": "2026-11-20 22:40:27",
+      "agent": "antigravity:1",
+      "checklists": "passed",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    }
+  ]
 }

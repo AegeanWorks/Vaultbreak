@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "surfaces": {
+    "app": {
+      "paths": [
+        "play.py"
+      ]
+    }
+  },
+  "protected": [
+    "tests/**"
+  ],
+  "commands": {
+    "fast": "python -m pytest -q",
+    "snapshot": "",
+    "interaction": "",
+    "interaction_timeout": 120
+  },
+  "style": {
+    "theme_paths": []
+  },
+  "limits": {
+    "max_files": 12,
+    "max_lines": 300,
+    "max_added_lines": 200,
+    "max_deleted_lines": 100
+  }
+}

@@ -1,0 +1,100 @@
+"""Deterministic synth audio mixer and 3D spatial sound attenuation for VaultBreak."""
+
+from __future__ import annotations
+
+from keystone.audio import AudioClip, Mixer, noise, sine, square
+from keystone.audio_spatial import SoundSource, spatial_mix, spatial_report
+from keystone.math3d import Vec3
+
+from vaultbreak.sim import VaultSim
+
+
+class VaultAudio:
+    """Manages synth event cues and 3D spatial audio sources for sentinels."""
+
+    def __init__(self) -> None:
+        self.mixer = Mixer()
+        self.mixer.set_bus("sfx", 0.9)
+        self.mixer.set_bus("alert", 0.95)
+        self.mixer.set_bus("ambient", 0.45)
+
+        self.clips: dict[str, AudioClip] = {
+            "pickup": sine(880.0, 0.14, name="pickup"),
+            "all_relics": sine(1046.5, 0.25, name="all_relics"),
+            "switch": square(520.0, 0.12, name="switch"),
+            "alarm": square(340.0, 0.22, name="alarm"),
+            "decoy": sine(660.0, 0.16, name="decoy"),
+            "hit": noise(0.18, seed=13, name="hit"),
+            "jump": sine(280.0, 0.08, name="jump"),
+            "spotted": square(440.0, 0.14, name="spotted"),
+            "escaped": sine(1174.66, 0.3, name="escaped"),
+            "captured": noise(0.26, seed=29, name="captured"),
+            "sentinel_hum": sine(165.0, 0.12, name="sentinel_hum"),
+            "sentinel_chase": square(240.0, 0.12, name="sentinel_chase"),
+        }
+
+    def play_event(self, event: str) -> None:
+        """Play one deterministic synth cue for a simulation event."""
+        if event.startswith("relic_collected"):
+            self.mixer.play(self.clips["pickup"], bus="sfx", gain=0.85, pitch=1.1)
+        elif event == "all_relics":
+            self.mixer.play(self.clips["all_relics"], bus="sfx", gain=0.95, pitch=1.0)
+        elif event == "gate_opened":
+            self.mixer.play(self.clips["switch"], bus="sfx", gain=0.9, pitch=1.0)
+        elif event == "alarm_triggered":
+            self.mixer.play(self.clips["alarm"], bus="alert", gain=0.95, pitch=1.0)
+        elif event == "decoy_deployed":
+            self.mixer.play(self.clips["decoy"], bus="sfx", gain=0.75, pitch=1.15)
+        elif event == "player_hit":
+            self.mixer.play(self.clips["hit"], bus="sfx", gain=0.95, pitch=1.0)
+        elif event == "player_jump":
+            self.mixer.play(self.clips["jump"], bus="sfx", gain=0.45, pitch=1.0)
+        elif event.startswith("sentinel_spotted"):
+            self.mixer.play(self.clips["spotted"], bus="alert", gain=0.85, pitch=1.0)
+        elif event == "escaped":
+            self.mixer.play(self.clips["escaped"], bus="sfx", gain=1.0, pitch=1.0)
+        elif event == "captured":
+            self.mixer.play(self.clips["captured"], bus="alert", gain=1.0, pitch=0.8)
+
+    def build_spatial_sources(self, sim: VaultSim) -> list[SoundSource]:
+        """Build 3D SoundSource entries for active sentinels and decoy pings."""
+        sources: list[SoundSource] = []
+        for sentinel in sim.sentinels:
+            chasing = sentinel.state == "chase"
+            clip = self.clips["sentinel_chase" if chasing else "sentinel_hum"]
+            sources.append(
+                SoundSource(
+                    position=Vec3(sentinel.position.x, 1.1, sentinel.position.z),
+                    clip=clip,
+                    gain=0.9 if chasing else 0.55,
+                    pitch=1.15 if chasing else 1.0,
+                    min_distance=1.5,
+                    max_distance=16.0,
+                    bus="alert" if chasing else "ambient",
+                )
+            )
+        if sim.decoy_position is not None:
+            sources.append(
+                SoundSource(
+                    position=sim.decoy_position,
+                    clip=self.clips["decoy"],
+                    gain=0.8,
+                    pitch=1.0,
+                    min_distance=1.0,
+                    max_distance=14.0,
+                    bus="sfx",
+                )
+            )
+        return sources
+
+    def spatial_snapshot(self, sim: VaultSim) -> dict:
+        """Return Keystone spatial_report() for current listener and sources."""
+        return spatial_report(sim.eye_position(), self.build_spatial_sources(sim))
+
+    def render_spatial_preview(self, sim: VaultSim) -> AudioClip:
+        """Mix attenuated 3D spatial sources into one deterministic AudioClip."""
+        return spatial_mix(
+            sim.eye_position(),
+            self.build_spatial_sources(sim),
+            bus_gains=self.mixer.buses,
+        )

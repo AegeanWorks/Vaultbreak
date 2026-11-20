@@ -7,4 +7,10 @@
 .aikit/reforge.reviews/
 __pycache__/
 *.py[cod]
+*.bak
+.pytest_cache/
 node_modules/
+
+# Runtime saves & replays
+saves/
+evidence/replays/

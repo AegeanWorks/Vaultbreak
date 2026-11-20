@@ -1,0 +1,119 @@
+{
+  "name": "relic",
+  "roots": [
+    {
+      "children": [],
+      "components": [],
+      "id": "relic_pedestal",
+      "layer": "default",
+      "material": "material.pedestal",
+      "mesh": "mesh.relic_pedestal",
+      "name": "relic_pedestal",
+      "prefab_link": null,
+      "sprite": null,
+      "tags": [
+        "pedestal",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "children": [],
+      "components": [
+        {
+          "data": {
+            "amplitude": 0.14,
+            "base_y": 1.05,
+            "elapsed": 0.0,
+            "speed": 2.6,
+            "spin_speed": 1.6
+          },
+          "type": "RelicBobComponent"
+        }
+      ],
+      "id": "relic_crystal",
+      "layer": "default",
+      "material": "material.relic_gold",
+      "mesh": "mesh.relic_crystal",
+      "name": "relic_crystal",
+      "prefab_link": null,
+      "sprite": null,
+      "tags": [
+        "pickup",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          1.05,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "visible": true
+    },
+    {
+      "children": [],
+      "components": [],
+      "id": "relic_halo",
+      "layer": "default",
+      "material": "material.relic_halo",
+      "mesh": "mesh.relic_halo",
+      "name": "relic_halo",
+      "prefab_link": null,
+      "sprite": null,
+      "tags": [
+        "marker",
+        "relic"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.04,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.15,
+          0.08,
+          1.15
+        ]
+      },
+      "visible": true
+    }
+  ],
+  "schema": 2
+}

@@ -1,0 +1,20 @@
+{
+  "checker_scale": 0.0,
+  "color": [
+    0.987,
+    0.815,
+    0.303
+  ],
+  "emissive": [
+    0.32,
+    0.22,
+    0.04
+  ],
+  "metallic": 0.78,
+  "name": "relic_gold",
+  "roughness": 0.22,
+  "schema": 1,
+  "shininess": 99.84,
+  "specular": 0.85,
+  "texture": "texture.relic_foil"
+}

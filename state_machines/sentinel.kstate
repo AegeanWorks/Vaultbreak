@@ -1,0 +1,301 @@
+{
+  "current": "patrol",
+  "parameters": {
+    "alertness": 0.0
+  },
+  "schema": 1,
+  "states": [
+    {
+      "clip": {
+        "events": [],
+        "name": "sentinel_patrol",
+        "position": {
+          "sentinel_ring": {
+            "interpolation": "linear",
+            "keys": [
+              {
+                "t": 0.0,
+                "v": [
+                  0.0,
+                  0.95,
+                  0.0
+                ]
+              },
+              {
+                "t": 0.8,
+                "v": [
+                  0.0,
+                  1.05,
+                  0.0
+                ]
+              },
+              {
+                "t": 1.6,
+                "v": [
+                  0.0,
+                  0.95,
+                  0.0
+                ]
+              }
+            ]
+          }
+        },
+        "rotation": {
+          "sentinel_ring": {
+            "interpolation": "linear",
+            "keys": [
+              {
+                "q": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "t": 0.0
+              },
+              {
+                "q": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  6.123233995736766e-17
+                ],
+                "t": 0.8
+              },
+              {
+                "q": [
+                  0.0,
+                  1.2246467991473532e-16,
+                  0.0,
+                  -1.0
+                ],
+                "t": 1.6
+              }
+            ]
+          }
+        },
+        "scale": {},
+        "schema": 1
+      },
+      "loop": true,
+      "name": "patrol",
+      "speed": 1.0
+    },
+    {
+      "clip": {
+        "events": [],
+        "name": "sentinel_alert",
+        "position": {
+          "sentinel_ring": {
+            "interpolation": "linear",
+            "keys": [
+              {
+                "t": 0.0,
+                "v": [
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              },
+              {
+                "t": 0.4,
+                "v": [
+                  0.0,
+                  1.15,
+                  0.0
+                ]
+              },
+              {
+                "t": 0.8,
+                "v": [
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        },
+        "rotation": {
+          "sentinel_eye": {
+            "interpolation": "linear",
+            "keys": [
+              {
+                "q": [
+                  -0.0,
+                  -0.22310636213174545,
+                  -0.0,
+                  0.9747941070689433
+                ],
+                "t": 0.0
+              },
+              {
+                "q": [
+                  0.0,
+                  0.22310636213174545,
+                  0.0,
+                  0.9747941070689433
+                ],
+                "t": 0.25
+              },
+              {
+                "q": [
+                  -0.0,
+                  -0.22310636213174545,
+                  -0.0,
+                  0.9747941070689433
+                ],
+                "t": 0.5
+              },
+              {
+                "q": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ],
+                "t": 0.8
+              }
+            ]
+          }
+        },
+        "scale": {},
+        "schema": 1
+      },
+      "loop": true,
+      "name": "alert",
+      "speed": 1.2
+    },
+    {
+      "clip": {
+        "events": [
+          {
+            "name": "lock_ping",
+            "t": 0.2
+          }
+        ],
+        "name": "sentinel_chase",
+        "position": {
+          "sentinel_ring": {
+            "interpolation": "linear",
+            "keys": [
+              {
+                "t": 0.0,
+                "v": [
+                  0.0,
+                  1.05,
+                  0.0
+                ]
+              },
+              {
+                "t": 0.2,
+                "v": [
+                  0.0,
+                  1.22,
+                  0.0
+                ]
+              },
+              {
+                "t": 0.4,
+                "v": [
+                  0.0,
+                  1.05,
+                  0.0
+                ]
+              }
+            ]
+          }
+        },
+        "rotation": {
+          "sentinel_ring": {
+            "interpolation": "linear",
+            "keys": [
+              {
+                "q": [
+                  0.1222536343044719,
+                  0.02445072686089438,
+                  0.0,
+                  0.992197667229329
+                ],
+                "t": 0.0
+              },
+              {
+                "q": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  6.123233995736766e-17
+                ],
+                "t": 0.2
+              },
+              {
+                "q": [
+                  0.1222536343044719,
+                  0.02445072686089438,
+                  0.0,
+                  0.992197667229329
+                ],
+                "t": 0.4
+              }
+            ]
+          }
+        },
+        "scale": {},
+        "schema": 1
+      },
+      "loop": true,
+      "name": "chase",
+      "speed": 1.5
+    }
+  ],
+  "transitions": [
+    {
+      "duration": 0.18,
+      "operator": "greater",
+      "parameter": "alertness",
+      "source": "patrol",
+      "target": "alert",
+      "value": 0.5
+    },
+    {
+      "duration": 0.12,
+      "operator": "greater",
+      "parameter": "alertness",
+      "source": "patrol",
+      "target": "chase",
+      "value": 1.5
+    },
+    {
+      "duration": 0.12,
+      "operator": "greater",
+      "parameter": "alertness",
+      "source": "alert",
+      "target": "chase",
+      "value": 1.5
+    },
+    {
+      "duration": 0.2,
+      "operator": "less",
+      "parameter": "alertness",
+      "source": "chase",
+      "target": "alert",
+      "value": 1.5
+    },
+    {
+      "duration": 0.25,
+      "operator": "less",
+      "parameter": "alertness",
+      "source": "alert",
+      "target": "patrol",
+      "value": 0.5
+    },
+    {
+      "duration": 0.25,
+      "operator": "less",
+      "parameter": "alertness",
+      "source": "chase",
+      "target": "patrol",
+      "value": 0.5
+    }
+  ]
+}

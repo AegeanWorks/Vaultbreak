@@ -1,0 +1,11 @@
+{
+  "assets": [
+    "assets/relic_pedestal.obj",
+    "assets/vault_tile.png"
+  ],
+  "description": "3D relic heist game and live subsystem testbed for the Keystone 3D engine.",
+  "game": "vaultbreak.game:VaultBreakGame",
+  "name": "vaultbreak",
+  "schema": 2,
+  "startup_scene": null
+}

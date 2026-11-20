@@ -1,0 +1,144 @@
+"""Tests for VaultBreak GameModule contract, input bindings, picking, HUD, and bot."""
+
+from __future__ import annotations
+
+from keystone.character import CharacterBody
+from keystone.gpu.context import key_names
+from keystone.input import ActionState, InputMap
+from keystone.math3d import Vec3
+from keystone.plugin import GameModule, describe_game
+from keystone.replay import FIXED_STEP
+from keystone.testing import assert_deterministic, assert_full_state_deterministic
+from keystone.ui import Canvas, HudState
+
+from vaultbreak.bot import HeistBot
+from vaultbreak.game import VaultBreakGame
+from vaultbreak.sim import PLAYER_HALF, VaultSim
+
+
+def test_gamemodule_contract_and_describe() -> None:
+    game = VaultBreakGame()
+    assert isinstance(game, GameModule)
+    info = describe_game(game)
+    assert info["game"] == "vaultbreak"
+    assert info["capabilities"]["input_bind_hook"] is True
+    assert info["capabilities"]["camera_rig"] is True
+    assert info["capabilities"]["nav_agent"] is True
+
+
+def test_bind_input_has_no_unbound_or_unknown_keys() -> None:
+    game = VaultBreakGame()
+    mapping = InputMap()
+    game.bind_input(mapping)
+    declared = game.actions()["buttons"]
+    assert mapping.unbound_buttons(declared) == []
+    assert mapping.unknown_keys(key_names()) == []
+
+
+def test_determinism_and_full_state() -> None:
+    script = [
+        ActionState(forward=1.0),
+        ActionState(forward=1.0, right=0.5, held=frozenset({"sprint"})),
+        ActionState(look_yaw=0.25, pressed=frozenset({"distract"})),
+        ActionState(pressed=frozenset({"jump"})),
+        ActionState(forward=1.0, look_pitch=-0.1),
+    ] * 2
+
+    def factory() -> VaultBreakGame:
+        return VaultBreakGame(seed=42, skip_intro=True, persist=False)
+
+    assert_deterministic(factory, script, frames=len(script))
+    assert_full_state_deterministic(factory, script, frames=len(script))
+
+
+def test_raycast_crosshair_flips_switch() -> None:
+    game = VaultBreakGame(seed=42, skip_intro=True, persist=False)
+    game.build_scene()
+    sim = game.sim
+
+    # Place player 2.6m south in open cell (13, 9) (beyond 2.4m proximity fallback, within 3.8m ray).
+    switch_pos = sim.level.world_center(sim.level.switch_cell, PLAYER_HALF.y + sim.controller.skin)
+    aim_pos = Vec3(switch_pos.x, switch_pos.y, switch_pos.z + 2.6)
+    sim.player = CharacterBody(position=aim_pos, half_extents=PLAYER_HALF, on_ground=True)
+    sim.player_yaw = 0.0  # Look -Z north directly at switch_cell (13, 8)
+    sim.player_pitch = -0.25
+
+    game.update(FIXED_STEP, ActionState())
+    assert game.last_crosshair_hit is not None
+    assert game.last_crosshair_hit.node_name in ("security_switch", "switch_indicator")
+    assert game._crosshair_label() == "(F) FLIP SECURITY SWITCH"
+    assert not sim.gate_open
+
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"interact"})))
+    assert sim.gate_open
+
+
+def test_intro_camera_path_and_skip() -> None:
+    game = VaultBreakGame(seed=42, skip_intro=False, persist=False)
+    scene = game.build_scene()
+    assert game.intro_active
+    start_pos = scene.camera.position
+
+    for _ in range(15):
+        game.update(FIXED_STEP, ActionState())
+    assert game.intro_active
+    assert (scene.camera.position - start_pos).length() > 0.1
+
+    game.update(FIXED_STEP, ActionState(pressed=frozenset({"skip_intro"})))
+    assert not game.intro_active
+    assert (scene.camera.position - game.sim.eye_position()).length() < 0.2
+
+
+def test_ui_actions_and_hud_drawing() -> None:
+    game = VaultBreakGame(seed=42, skip_intro=False, persist=False)
+    game.build_scene()
+    items = {item.action: item for item in game.ui_actions()}
+    assert {"restart_heist", "skip_intro_flyover", "toggle_minimap"} <= set(items)
+
+    canvas = Canvas(960, 540)
+    hud = HudState(
+        game=game.name,
+        status=game.status(),
+        fps=60.0,
+        frame=1,
+        elapsed=0.016,
+        width=960,
+        height=540,
+    )
+    game.draw_ui(canvas, hud)
+    assert len(canvas.vertices()) > 0
+
+    assert game.show_minimap is True
+    items["toggle_minimap"].handler()
+    assert game.show_minimap is False
+
+    items["skip_intro_flyover"].handler()
+    assert game.intro_active is False
+
+    game.sim.outcome = "escaped"
+    end_canvas = Canvas(960, 540)
+    game.draw_ui(end_canvas, hud)
+    assert len(end_canvas.vertices()) > 0
+
+    items["restart_heist"].handler()
+    assert game.sim.outcome == "active"
+    assert game.sim.score == 0
+
+
+def test_heist_bot_escapes_and_game_drives() -> None:
+    sim = VaultSim(seed=42)
+    bot = HeistBot()
+    for _ in range(2400):
+        if sim.outcome != "active":
+            break
+        sim.step(FIXED_STEP, bot.next_action(sim))
+    assert sim.outcome == "escaped"
+    assert sim.relics_collected == 3
+    assert sim.gate_open
+
+    game = VaultBreakGame(seed=42, skip_intro=True, persist=False)
+    game.build_scene()
+    game_bot = HeistBot()
+    for _ in range(30):
+        game.update(FIXED_STEP, game_bot.next_action(game.sim))
+    assert game.sim.distance_moved > 2.0

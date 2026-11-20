@@ -1,7 +1,24 @@
 #!/usr/bin/env python3
 """Headless scripted drive: prints WORLD-DELTA lines, no input, exits 0."""
+
+from __future__ import annotations
+
 import sys
-def _parse_seed(argv):
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent
+KEYSTONE_DIR = PROJECT_DIR.parent / "keystone"
+for candidate in (str(PROJECT_DIR), str(KEYSTONE_DIR)):
+    if candidate not in sys.path:
+        sys.path.insert(0, candidate)
+
+FRAMES = 360
+STEP = 1.0 / 60.0
+
+
+def _parse_seed(argv: list[str]) -> int | None:
+    if "--scripted" not in argv:
+        return None
     seed = 0
     if "--seed" in argv:
         index = argv.index("--seed")
@@ -11,12 +28,28 @@ def _parse_seed(argv):
             print("Usage: python demo.py --scripted [--seed N]")
             sys.exit(2)
     return seed
+
+
 if __name__ == "__main__":
-    if "--scripted" not in sys.argv:
+    seed = _parse_seed(sys.argv)
+    if seed is None:
         print("Usage: python demo.py --scripted [--seed N]")
         sys.exit(2)
-    _seed = _parse_seed(sys.argv)
-    print(f"SEED: {_seed}")
-    print(f"WORLD-DELTA: counter={_seed}->{_seed + 1}")
-    print(f"WORLD-DELTA: items={_seed + 2}->{_seed + 3}")
+
+    from vaultbreak.bot import HeistBot
+    from vaultbreak.sim import VaultSim
+
+    sim = VaultSim(seed=seed)
+    bot = HeistBot()
+    for _ in range(FRAMES):
+        if sim.outcome != "active":
+            break
+        sim.step(STEP, bot.next_action(sim))
+
+    print(f"SEED: {seed}")
+    print(f"WORLD-DELTA: distance=0.00->{sim.distance_moved:.2f}")
+    print(f"WORLD-DELTA: score=0->{sim.score}")
+    print(f"WORLD-DELTA: relics=0->{sim.relics_collected}")
+    print(f"WORLD-DELTA: gate_open=False->{sim.gate_open}")
+    print(f"WORLD-DELTA: outcome=active->{sim.outcome}")
     print("OK: scripted drive complete")

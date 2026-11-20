@@ -15,14 +15,33 @@
     "testbed",
     "deterministic-sim"
   ],
-  "gates": {},
-  "ui_required": false,
+  "gates": {
+    "describe": "python play.py --describe",
+    "simulate": "python play.py --simulate --frames 180",
+    "determinism": "python play.py --verify-determinism --frames 180",
+    "validate": "python play.py --project . --validate-project"
+  },
+  "ui_required": true,
   "map_coverage": "skip",
   "review_required": false,
-  "mechanics_required": false,
+  "mechanics_required": true,
+  "mechanics": {
+    "core": [
+      "vaultbreak/sim.py",
+      "vaultbreak/level.py"
+    ],
+    "test": "python -m pytest -q"
+  },
   "test_budget_ms": null,
   "python_min": null,
   "scratch_paths": [],
   "gate_outputs": [],
-  "created": "2026-11-20"
+  "created": "2026-11-20",
+  "has_ui": true,
+  "ui_kind": "game",
+  "ui_evidence": [
+    "play.py"
+  ],
+  "ui_checked_at": "2026-11-20",
+  "ui_source": "manual"
 }
