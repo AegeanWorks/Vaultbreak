@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "vaultbreak",
+  "test_command": "python -m pytest -q",
+  "topics": [
+    "aikit",
+    "aikit-integrated",
+    "source-available",
+    "aegean-game-license",
+    "drm-free",
+    "commercial-license",
+    "keystone",
+    "3d-game",
+    "stealth",
+    "testbed",
+    "deterministic-sim"
+  ],
+  "gates": {},
+  "ui_required": false,
+  "map_coverage": "skip",
+  "review_required": false,
+  "mechanics_required": false,
+  "test_budget_ms": null,
+  "python_min": null,
+  "scratch_paths": [],
+  "gate_outputs": [],
+  "created": "2026-11-20"
+}
