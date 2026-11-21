@@ -8,6 +8,8 @@
 
 Multi-floor 3D relic heist game and live subsystem testbed for the **Keystone Engine** (`projects/keystone`): 5 Vault Floors, directional stealth vision cones and acoustic hearing, sweeping security cameras, hackable Security Terminal + `TileMap.with_cell` secret breach, bouncing EMP/Smoke orbs (`resolve_sphere_aabb` + `ray_sphere`), crouch stealth, moving shuttle platforms (`platform_velocity`), cycling security lasers, Tactical Overhead Cam (blended camera pose), glTF 2.0 imports, 2-bone skeletal skinning, `BlendSpace1D`, `RootMotionPresenter` + `take_events()`, `overlap_scene` Pulse Scanner, Shadow Veil Cloak, `Sprite` beacons, `write_navgrid`/`scene_from_dict`, culling/instancing/merge planners, `History` scene diffs, `AuditTrail`/`observe`, adaptive theme & alert WAV soundtracks, evidence routes, and verified `--replay` proofs.
 
+> **Archived**: Testbed for AIKit and Keystone engine; public release complete (archived 2026-11-21). This project is read-only; its GitHub repository is archived.
+
 Keystone owns the window, OpenGL 3.3 renderer, fixed-step clock, input sampling, libraries, exports, and headless capture (`projects/keystone`). This package owns the heist rules, AI navigation wiring, HUD, audio cues, music synth, persistence, and scene assembly, loading via `--game vaultbreak.game:VaultBreakGame` or `--project .`.
 
 ![VaultBreak opening CameraPath overlook](evidence/vaultbreak-intro.png)
