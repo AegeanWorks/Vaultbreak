@@ -6,7 +6,12 @@ import math
 from dataclasses import dataclass
 
 from keystone.animation import AnimationClip, AnimationController, Track
-from keystone.animation_blend import BlendSample, BlendSpace1D
+from keystone.animation_blend import (
+    BlendSample,
+    BlendSample2D,
+    BlendSpace1D,
+    BlendSpace2D,
+)
 from keystone.animation_state import (
     AnimationState,
     AnimationStateMachine,
@@ -50,6 +55,45 @@ class RelicBobComponent:
             position=Vec3(current.position.x, self.base_y, current.position.z),
             rotation=Quat.identity(),
             scale=current.scale,
+        )
+
+
+@dataclass(slots=True)
+class BeaconPulseComponent:
+    """Lifecycle-driven radial pulse component for extraction/objective rings."""
+
+    min_scale: float = 0.92
+    max_scale: float = 1.16
+    speed: float = 3.2
+    elapsed: float = 0.0
+    base_x: float = 1.0
+    base_y: float = 1.0
+    base_z: float = 1.0
+
+    def start(self, ctx: LifecycleContext) -> None:
+        scale = ctx.node.transform.scale
+        self.base_x = scale.x
+        self.base_y = scale.y
+        self.base_z = scale.z
+
+    def update(self, ctx: LifecycleContext) -> None:
+        self.elapsed += ctx.dt
+        factor = self.min_scale + (self.max_scale - self.min_scale) * (
+            0.5 + 0.5 * math.sin(self.elapsed * self.speed)
+        )
+        current = ctx.node.transform
+        ctx.node.transform = Transform(
+            position=current.position,
+            rotation=current.rotation,
+            scale=Vec3(self.base_x * factor, self.base_y, self.base_z * factor),
+        )
+
+    def stop(self, ctx: LifecycleContext) -> None:
+        current = ctx.node.transform
+        ctx.node.transform = Transform(
+            position=current.position,
+            rotation=current.rotation,
+            scale=Vec3(self.base_x, self.base_y, self.base_z),
         )
 
 
@@ -197,10 +241,24 @@ def build_sentinel_blend_space() -> BlendSpace1D:
     )
 
 
+def build_sentinel_blend_space_2d() -> BlendSpace2D:
+    """Create a 2D locomotion blend space across ``(speed, alertness)``."""
+    clips = build_sentinel_clips()
+    return BlendSpace2D(
+        samples=(
+            BlendSample2D(clip=clips["idle"], x=0.0, y=0.5),
+            BlendSample2D(clip=clips["patrol"], x=3.4, y=0.5),
+            BlendSample2D(clip=clips["alert"], x=0.0, y=1.5),
+            BlendSample2D(clip=clips["chase"], x=3.4, y=1.5),
+        )
+    )
+
+
 def build_sentinel_state_machine() -> AnimationStateMachine:
-    """Create the parameter-driven state machine with BlendSpace1D patrol."""
+    """Create the parameter-driven state machine with 1D patrol and 2D alert blends."""
     clips = build_sentinel_clips()
     patrol_blend = build_sentinel_blend_space()
+    alert_blend = build_sentinel_blend_space_2d()
     states = (
         AnimationState(
             name="patrol",
@@ -210,10 +268,27 @@ def build_sentinel_state_machine() -> AnimationStateMachine:
             blend_space=patrol_blend,
             blend_parameter="speed",
         ),
-        AnimationState(name="alert", clip=clips["alert"], loop=True, speed=1.2),
+        AnimationState(
+            name="alert",
+            clip=clips["alert"],
+            loop=True,
+            speed=1.2,
+            blend_space2d=alert_blend,
+            blend_parameters=("speed", "alertness"),
+        ),
         AnimationState(name="chase", clip=clips["chase"], loop=True, speed=1.5),
     )
+    # The machine uses first-match-wins, so stricter thresholds must precede
+    # broader ones; otherwise a jump past 1.5 wastes a frame in "alert".
     transitions = (
+        AnimationTransition(
+            source="patrol",
+            target="chase",
+            parameter="alertness",
+            operator="greater",
+            value=1.5,
+            duration=0.12,
+        ),
         AnimationTransition(
             source="patrol",
             target="alert",
@@ -223,7 +298,7 @@ def build_sentinel_state_machine() -> AnimationStateMachine:
             duration=0.18,
         ),
         AnimationTransition(
-            source="patrol",
+            source="alert",
             target="chase",
             parameter="alertness",
             operator="greater",
@@ -231,12 +306,12 @@ def build_sentinel_state_machine() -> AnimationStateMachine:
             duration=0.12,
         ),
         AnimationTransition(
-            source="alert",
-            target="chase",
+            source="chase",
+            target="patrol",
             parameter="alertness",
-            operator="greater",
-            value=1.5,
-            duration=0.12,
+            operator="less",
+            value=0.5,
+            duration=0.25,
         ),
         AnimationTransition(
             source="chase",
@@ -248,14 +323,6 @@ def build_sentinel_state_machine() -> AnimationStateMachine:
         ),
         AnimationTransition(
             source="alert",
-            target="patrol",
-            parameter="alertness",
-            operator="less",
-            value=0.5,
-            duration=0.25,
-        ),
-        AnimationTransition(
-            source="chase",
             target="patrol",
             parameter="alertness",
             operator="less",

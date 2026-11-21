@@ -1,4 +1,4 @@
-"""Deterministic headless heist solver bot across all 4 VaultBreak floors."""
+"""Deterministic headless heist solver bot across all 5 VaultBreak floors."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from keystone.pathfinding import Cell, NavGrid, find_path
 from keystone.replay import FIXED_STEP
 
 from vaultbreak.level import is_laser_active
-from vaultbreak.sim import VaultSim
+from vaultbreak.sim import SentinelState, VaultSim
 
 
 def _wrap_angle(angle: float) -> float:
@@ -24,6 +24,10 @@ class HeistBot:
         self.waypoint_idx = 0
         self._last_gate_open = False
         self._replan_ticks = 0
+        self._evading = False
+        self._evade_last: tuple[float, float] | None = None
+        self._evade_stuck = 0
+        self._evade_suppress = 0
 
     def _current_target(self, sim: VaultSim) -> Cell:
         if not sim.relics[0]:
@@ -83,6 +87,64 @@ class HeistBot:
             default=99.0,
         )
 
+        # Evasion is a deliberate state, not a single-frame tweak: while a
+        # chasing sentinel is inside contact range and neither cloak nor EMP
+        # is ready, turn away and sprint until clear, then resume the route.
+        threat: SentinelState | None = None
+        threat_dist = math.inf
+        for sentinel in sim.sentinels:
+            if sentinel.stun_timer > 0.0 or sentinel.state not in ("chase", "alert"):
+                continue
+            dist = math.hypot(
+                sentinel.position.x - sim.player.position.x,
+                sentinel.position.z - sim.player.position.z,
+            )
+            if dist < threat_dist:
+                threat_dist = dist
+                threat = sentinel
+        if self._evade_suppress > 0:
+            self._evade_suppress -= 1
+            self._evading = False
+        elif threat is not None and threat_dist < 2.2:
+            self._evading = True
+        elif threat is None or threat_dist > 3.5:
+            self._evading = False
+        if self._evading and threat is not None:
+            # If "away" points into a wall, sprinting just pins us there while
+            # the guard hovers. After sustained zero progress, follow the
+            # route briefly so we can slide around the obstacle.
+            here = (sim.player.position.x, sim.player.position.z)
+            if self._evade_last is not None and math.hypot(
+                here[0] - self._evade_last[0], here[1] - self._evade_last[1]
+            ) < 0.02:
+                self._evade_stuck += 1
+            else:
+                self._evade_stuck = 0
+            self._evade_last = here
+            if self._evade_stuck >= 30:
+                self._evade_stuck = 0
+                self._evade_suppress = 60
+                self._evading = False
+        if self._evading and threat is not None:
+            away_x = sim.player.position.x - threat.position.x
+            away_z = sim.player.position.z - threat.position.z
+            if math.hypot(away_x, away_z) > 1e-6:
+                away_yaw = math.atan2(away_x, -away_z)
+                away_err = _wrap_angle(away_yaw - sim.player_yaw)
+                pressed_evade: set[str] = set()
+                if sim.cloak_cooldown <= 0.0:
+                    pressed_evade.add("cloak")
+                if sim.emp_cooldown <= 0.0 and sim.emp_orb is None:
+                    pressed_evade.add("emp")
+                if sim.decoy_cooldown <= 0.0:
+                    pressed_evade.add("distract")
+                return ActionState(
+                    forward=1.0,
+                    look_yaw=max(-0.25, min(0.25, away_err)),
+                    pressed=frozenset(pressed_evade),
+                    held=frozenset({"sprint"}),
+                )
+
         if self._replan_ticks > 0:
             self._replan_ticks -= 1
         if (
@@ -120,7 +182,16 @@ class HeistBot:
             if math.hypot(sw.x - sim.player.position.x, sw.z - sim.player.position.z) <= 2.2:
                 pressed.add("interact")
 
-        if sim.alert_level >= 1.0 and sim.decoy_cooldown <= 0.0:
+        # A decoy redirects a guard that is not already chasing; mid-chase the
+        # cloak and EMP are the tools that actually save the player.
+        being_chased = any(
+            s.state == "chase" and s.stun_timer <= 0.0 for s in sim.sentinels
+        )
+        if (
+            sim.alert_level >= 1.0
+            and not being_chased
+            and sim.decoy_cooldown <= 0.0
+        ):
             pressed.add("distract")
         if sim.scan_cooldown <= 0.0 and sim.time < 0.1:
             pressed.add("scan")
@@ -132,7 +203,10 @@ class HeistBot:
         ):
             pressed.add("emp")
 
-        # Activate cloak if stepping onto an active laser or being chased closely.
+        # Lasers are cycling hazards: watch both the next waypoint and the
+        # cell we are standing on, otherwise a beam that switches on under us
+        # deals damage while the bot calmly waits for the waypoint ahead.
+        player_cell = sim.level.cell_from_world(sim.player.position)
         active_laser_ahead = (
             not sim.gate_open
             and any(
@@ -140,12 +214,27 @@ class HeistBot:
                 for laser in sim.level.lasers
             )
         )
-        if (active_laser_ahead or sim.alert_level >= 1.5) and sim.cloak_cooldown <= 0.0:
+        standing_in_laser = (
+            not sim.gate_open
+            and any(
+                laser.cell == player_cell and is_laser_active(laser, sim.time)
+                for laser in sim.level.lasers
+            )
+        )
+        if (
+            active_laser_ahead
+            or standing_in_laser
+            or sim.alert_level >= 1.5
+            or sim.camera_suspicion >= 1.0
+        ) and sim.cloak_cooldown <= 0.0:
             pressed.add("cloak")
 
         forward = 1.0 if abs(yaw_err) < 0.9 else 0.2
         if active_laser_ahead and sim.cloak_timer <= 0.0:
             forward = 0.0
+        if standing_in_laser and sim.cloak_timer <= 0.0:
+            # Waiting on an active beam is worse than leaving its cell.
+            forward = 1.0
         held = frozenset({"sprint"}) if nearest_sentinel_dist > 5.0 else frozenset()
         return ActionState(
             forward=forward,

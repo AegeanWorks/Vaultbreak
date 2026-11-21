@@ -1,13 +1,16 @@
-"""Versioned atomic profile persistence (v4) using Keystone VersionedStore."""
+"""Versioned atomic profile persistence (v5) using Keystone VersionedStore."""
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from pathlib import Path
 
 from keystone.persistence import LoadResult, VersionedStore
 
-SCHEMA_VERSION = 4
+from vaultbreak.level import MAX_FLOOR
+
+SCHEMA_VERSION = 5
 DEFAULT_SAVE_PATH = Path(__file__).resolve().parents[1] / "saves" / "profile.json"
 _RANK_ORDER = {"-": 0, "C": 1, "B": 2, "A": 3, "S": 4}
 
@@ -25,6 +28,7 @@ def _default_profile() -> dict[str, object]:
         "floors_cleared": [],
         "terminals_hacked": 0,
         "emp_uses": 0,
+        "par_clears": 0,
         "recent_runs": [],
     }
 
@@ -53,6 +57,12 @@ def _migrate_v3_to_v4(data: dict) -> Mapping[str, object]:
     return migrated
 
 
+def _migrate_v4_to_v5(data: dict) -> Mapping[str, object]:
+    migrated = dict(data)
+    migrated.setdefault("par_clears", 0)
+    return migrated
+
+
 def _validate_profile(data: dict) -> Mapping[str, object]:
     if not isinstance(data, Mapping):
         raise TypeError("profile payload must be a mapping")
@@ -64,6 +74,7 @@ def _validate_profile(data: dict) -> Mapping[str, object]:
     ghost_escapes = int(data.get("ghost_escapes", 0))
     terminals_hacked = int(data.get("terminals_hacked", 0))
     emp_uses = int(data.get("emp_uses", 0))
+    par_clears = int(data.get("par_clears", 0))
     if (
         min(
             runs,
@@ -74,25 +85,41 @@ def _validate_profile(data: dict) -> Mapping[str, object]:
             ghost_escapes,
             terminals_hacked,
             emp_uses,
+            par_clears,
         )
         < 0
     ):
         raise ValueError("profile counts must be non-negative")
     best_time_raw = data.get("best_time")
     best_time = None if best_time_raw is None else float(best_time_raw)
-    if best_time is not None and best_time < 0.0:
-        raise ValueError("profile best_time must be non-negative")
+    if best_time is not None and (not math.isfinite(best_time) or best_time < 0.0):
+        raise ValueError("profile best_time must be finite and non-negative")
     best_rank = str(data.get("best_rank", "-"))
     if best_rank not in _RANK_ORDER:
         best_rank = "-"
     floors_raw = data.get("floors_cleared", [])
     if not isinstance(floors_raw, list):
         raise TypeError("profile floors_cleared must be a list")
-    floors_cleared = sorted({int(f) for f in floors_raw if 1 <= int(f) <= 4})
+    floors_cleared = sorted({int(f) for f in floors_raw if 1 <= int(f) <= MAX_FLOOR})
     recent_raw = data.get("recent_runs", [])
     if not isinstance(recent_raw, list):
         raise TypeError("profile recent_runs must be a list")
-    recent = [dict(item) for item in recent_raw[-8:] if isinstance(item, Mapping)]
+    recent: list[dict[str, object]] = []
+    for item in recent_raw[-8:]:
+        if not isinstance(item, Mapping):
+            raise TypeError("profile recent_runs entries must be mappings")
+        entry = dict(item)
+        # Any numeric field must be finite: a NaN/Inf in any of them would
+        # later break json.dumps in save() and crash the game on a run end.
+        for key in ("floor", "relics", "gold", "score", "time"):
+            if key in entry and entry[key] is not None:
+                value = float(entry[key])
+                if not math.isfinite(value):
+                    raise ValueError(f"profile recent_runs {key} must be finite")
+        for key in ("difficulty", "outcome", "rank"):
+            if key in entry and entry[key] is not None and not isinstance(entry[key], str):
+                raise TypeError(f"profile recent_runs {key} must be a string")
+        recent.append(entry)
     return {
         "runs": runs,
         "escapes": escapes,
@@ -105,6 +132,7 @@ def _validate_profile(data: dict) -> Mapping[str, object]:
         "floors_cleared": floors_cleared,
         "terminals_hacked": terminals_hacked,
         "emp_uses": emp_uses,
+        "par_clears": par_clears,
         "recent_runs": recent,
     }
 
@@ -120,6 +148,7 @@ def make_store(path: str | Path | None = None) -> VersionedStore:
             1: _migrate_v1_to_v2,
             2: _migrate_v2_to_v3,
             3: _migrate_v3_to_v4,
+            4: _migrate_v4_to_v5,
         },
         validate=_validate_profile,
     )
@@ -133,16 +162,24 @@ def load_profile(path: str | Path | None = None) -> LoadResult:
 def record_run(summary: Mapping[str, object], path: str | Path | None = None) -> dict[str, object]:
     """Update the profile with one finished heist summary and save atomically."""
     store = make_store(path)
-    state = dict(store.load().state)
+    loaded = store.load()
+    if loaded.unsupported:
+        # Never overwrite a profile written by a newer build: doing so would
+        # silently destroy stats this version cannot even read.
+        raise OSError(
+            f"Why: profile at {path} uses a newer schema than this build supports.\n"
+            "Fix: use a current build so the profile can be read and migrated."
+        )
+    state = dict(loaded.state)
     score = max(0, int(summary.get("score", 0)))
     relics = max(0, int(summary.get("relics_collected", 0)))
     gold = max(0, int(summary.get("gold_collected", 0)))
     elapsed = max(0.0, float(summary.get("time", 0.0)))
-    floor = max(1, min(4, int(summary.get("floor", 1))))
+    floor = max(1, min(MAX_FLOOR, int(summary.get("floor", 1))))
     rank = str(summary.get("rank", "-"))
-    spotted = max(0, int(summary.get("times_spotted", 0)))
     hacked = bool(summary.get("terminal_hacked", False))
     emp_uses = max(0, int(summary.get("emp_uses", 0)))
+    par_bonus = max(0, int(summary.get("par_bonus", 0)))
     escaped = str(summary.get("outcome", "")) == "escaped"
 
     state["runs"] = int(state["runs"]) + 1
@@ -156,8 +193,13 @@ def record_run(summary: Mapping[str, object], path: str | Path | None = None) ->
         state["best_rank"] = rank
     if escaped:
         state["escapes"] = int(state["escapes"]) + 1
-        if spotted == 0:
+        # The sim's unseen component (+400) already accounts for sentinels and
+        # cameras; mirror it exactly instead of re-deriving it from spots alone.
+        # +400 is unseen-but-hurt; only +650 (unseen AND unhurt) is a ghost.
+        if int(summary.get("ghost_bonus", 0)) >= 650:
             state["ghost_escapes"] = int(state["ghost_escapes"]) + 1
+        if par_bonus > 0:
+            state["par_clears"] = int(state.get("par_clears", 0)) + 1
         cleared = set(state.get("floors_cleared", []))
         cleared.add(floor)
         state["floors_cleared"] = sorted(cleared)
@@ -179,5 +221,12 @@ def record_run(summary: Mapping[str, object], path: str | Path | None = None) ->
         }
     )
     state["recent_runs"] = recent[-8:]
-    store.save(state)
+    if not store.save(state):
+        # A lock held by another writer means nothing was persisted; reporting
+        # the updated state would silently lose the run.
+        raise OSError(
+            f"Why: could not save VaultBreak profile at {path} "
+            "(another writer holds its lock).\n"
+            "Fix: close the other writer and retry the run."
+        )
     return state

@@ -31,13 +31,17 @@ from keystone.state_machine_library import StateMachineLibrary
 from keystone.texture import TextureData
 
 from vaultbreak.anim import (
+    BeaconPulseComponent,
     RelicBobComponent,
     build_sentinel_clips,
     build_sentinel_state_machine,
 )
 from vaultbreak.level import VaultLevel
+from vaultbreak.sim import CAMERA_HALF_ANGLE_RAD, VISION_HALF_ANGLE_RAD
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
+# Base radius of the vision-cone wedge; games scale it per difficulty.
+VISION_CONE_BASE_RADIUS = 8.0
 PEDESTAL_OBJ_REL = "assets/relic_pedestal.obj"
 VAULT_TILE_PNG_REL = "assets/vault_tile.png"
 GUARDIAN_GLTF_REL = "assets/vault_guardian.gltf"
@@ -278,8 +282,11 @@ def build_relic_meshes() -> tuple[MeshData, MeshData, MeshData]:
     return idol_builder.build(), prism_builder.build(), core_builder.build()
 
 
-def build_vision_cone_mesh(radius: float = 5.5, half_angle_rad: float = math.radians(52.0)) -> MeshData:
-    """Build a translucent-style floor wedge mesh showing sentinel vision cone."""
+def build_vision_cone_mesh(
+    radius: float = VISION_CONE_BASE_RADIUS,
+    half_angle_rad: float = VISION_HALF_ANGLE_RAD,
+) -> MeshData:
+    """Build a floor wedge matching the sentinel detection cone (base range)."""
     segments = 6
     positions: list[tuple[float, float, float]] = [(0.0, 0.04, 0.0)]
     for i in range(segments + 1):
@@ -298,6 +305,13 @@ def build_vision_cone_mesh(radius: float = 5.5, half_angle_rad: float = math.rad
         normals=normals,
         uvs=uvs,
         indices=tuple(indices),
+    )
+
+
+def build_camera_cone_mesh() -> MeshData:
+    """Build the narrower floor wedge that matches camera detection cones."""
+    return build_vision_cone_mesh(
+        radius=VISION_CONE_BASE_RADIUS, half_angle_rad=CAMERA_HALF_ANGLE_RAD
     )
 
 
@@ -323,6 +337,34 @@ def build_platform_mesh() -> MeshData:
     builder.add_box(0.0, 0.0, 0.0, 1.70, 0.24, 1.70, (0.26, 0.38, 0.52))
     builder.add_box(0.0, 0.04, 0.0, 1.40, 0.20, 1.40, (0.34, 0.72, 0.88))
     return builder.build()
+
+
+def build_hud_emblem_texture() -> TextureData:
+    """Build a deterministic 24x24 RGBA8 VaultBreak crest for ``Canvas.image``."""
+    size = 24
+    pixels = bytearray(size * size * 4)
+    center = (size - 1) * 0.5
+    for y in range(size):
+        for x in range(size):
+            dx = abs(x - center)
+            dy = abs(y - center)
+            offset = (y * size + x) * 4
+            # Beveled octagon silhouette with transparent corners.
+            if dx + dy > 16.5 or max(dx, dy) > 10.5:
+                pixels[offset : offset + 4] = b"\x00\x00\x00\x00"
+            elif dx + dy > 14.5 or max(dx, dy) >= 9.4:
+                # Outer gold crest rim.
+                pixels[offset : offset + 4] = b"\xfa\xd1\x48\xff"
+            elif dx + dy <= 5.2:
+                # Inner cyan diamond vault core.
+                pixels[offset : offset + 4] = b"\x4c\xe4\xf8\xff"
+            elif 6.2 < dx + dy <= 7.6:
+                # Crisp dark accent outline around core.
+                pixels[offset : offset + 4] = b"\x0c\x14\x22\xff"
+            else:
+                # Deep midnight shield body.
+                pixels[offset : offset + 4] = b"\x16\x26\x40\xff"
+    return TextureData(width=size, height=size, rgba=bytes(pixels), name="vaultbreak_emblem")
 
 
 def ensure_source_assets(project_dir: Path = PROJECT_DIR) -> tuple[Path, Path, Path]:
@@ -454,6 +496,13 @@ def register_shared_assets(
     registry.register_file("project:assets/relic_pedestal.obj", obj_path, replace=True)
     registry.register_file("project:assets/vault_tile.png", png_path, replace=True)
     gltf_import = load_gltf(gltf_path, registry=registry)
+    # Also publish the guardian's meshes/materials under the named keys the
+    # shipped vault_guardian.kprefab references, so that prefab is loadable
+    # by the editor and any library consumer.
+    for index, mesh in enumerate(gltf_import.meshes):
+        registry.register(f"gltf.vault_guardian.mesh.{index}", mesh, replace=True)
+    for index, material in enumerate(gltf_import.materials):
+        registry.register(f"gltf.vault_guardian.material.{index}", material, replace=True)
 
     pedestal_mesh = load_obj(obj_path)
     tile_tex = TextureData.from_png(png_path)
@@ -465,9 +514,11 @@ def register_shared_assets(
     gold_mesh = build_gold_pile_mesh()
     banner_mesh = build_skinned_banner_mesh()
     cone_mesh = build_vision_cone_mesh()
+    camera_cone_mesh = build_camera_cone_mesh()
     camera_mesh = build_camera_mesh()
     terminal_mesh = build_terminal_mesh()
     platform_mesh = build_platform_mesh()
+    hud_emblem_tex = build_hud_emblem_texture()
 
     vault_floor_mat = Material(
         color=Vec3(0.92, 0.94, 0.98),
@@ -518,6 +569,7 @@ def register_shared_assets(
     registry.register("mesh.security_terminal", terminal_mesh, replace=True)
     registry.register("mesh.moving_platform", platform_mesh, replace=True)
     registry.register("texture.vault_tile", tile_tex, replace=True)
+    registry.register("texture.hud_emblem", hud_emblem_tex, replace=True)
     registry.register("material.vault_floor", vault_floor_mat, replace=True)
     registry.register("material.pedestal", pedestal_mat, replace=True)
     registry.register("material.relic_gold", relic_gold_mat, replace=True)
@@ -536,9 +588,11 @@ def register_shared_assets(
         "gold_mesh": gold_mesh,
         "banner_mesh": banner_mesh,
         "cone_mesh": cone_mesh,
+        "camera_cone_mesh": camera_cone_mesh,
         "camera_mesh": camera_mesh,
         "terminal_mesh": terminal_mesh,
         "platform_mesh": platform_mesh,
+        "hud_emblem_tex": hud_emblem_tex,
         "vault_floor_mat": vault_floor_mat,
         "pedestal_mat": pedestal_mat,
         "relic_gold_mat": relic_gold_mat,
@@ -561,14 +615,18 @@ def ensure_project_libraries(
     lvl = level if level is not None else build_vault_level()
     registry = AssetRegistry()
     kit = register_shared_assets(registry, lvl, project_dir)
-    component_types = {"RelicBobComponent": RelicBobComponent}
+    component_types = {
+        "RelicBobComponent": RelicBobComponent,
+        "BeaconPulseComponent": BeaconPulseComponent,
+    }
 
     manifest = ProjectManifest(
         name="vaultbreak",
-        game="vaultbreak.game:VaultBreakGame",
+        game="vaultbreak.game:VaultBreakGameLive",
         description=(
-            "3D stealth relic heist and live Keystone Engine testbed: 3 floors, "
-            "vision cones, lasers, glTF/skinning, BlendSpace1D, RootMotion, and replays."
+            "3D stealth relic heist and live Keystone Engine testbed: 5 floors, "
+            "FloorPalette moods, BlendSpace1D/2D, CameraPose.blend, widgets+image HUD, "
+            "EMP/smoke orbs, glTF/skinning, RootMotion, and replays."
         ),
         assets=(PEDESTAL_OBJ_REL, VAULT_TILE_PNG_REL, GUARDIAN_GLTF_REL),
         startup_scene=None,
@@ -648,7 +706,7 @@ def ensure_project_libraries(
     )
     scene_lib.save("vault_hall", hall)
 
-    nav_path = project_dir / "nav" / "vault_f1.navgrid.json"
+    nav_path = project_dir / "nav" / f"vault_f{lvl.floor}.navgrid.json"
     write_navgrid(nav_path, lvl.nav_grid_open)
     nav_bak = nav_path.with_name(nav_path.name + ".bak")
     if nav_bak.is_file():
@@ -673,7 +731,10 @@ def load_project_libraries(
     comp = (
         component_types
         if component_types is not None
-        else {"RelicBobComponent": RelicBobComponent}
+        else {
+            "RelicBobComponent": RelicBobComponent,
+            "BeaconPulseComponent": BeaconPulseComponent,
+        }
     )
     return {
         "materials": MaterialLibrary(project_dir / "materials", registry=reg),

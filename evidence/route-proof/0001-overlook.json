@@ -4,12 +4,12 @@
     "drawn": 6,
     "enabled": true
   },
-  "hash": "ebca6ccf3b475e605e45002ce995db67",
+  "hash": "2edd06362fc556e77951ea53b6a9eea7",
   "image": {
     "height": 270,
     "path": "C:/Users/Yunus-Emre/Desktop/portable_agent_kit/projects/vaultbreak/evidence/route-proof/0001-overlook.png",
-    "png_sha256": "287f3cd22240909cf5bd88b71a290236eb3c69521e7b538d06290b064cde1eb4",
-    "rgba_sha256": "1c0124bfea6e3f7b5b53ed5d48f38e38c751709bd2dbb4e33a7243878ab443dc",
+    "png_sha256": "f425735c8ea22af328884885ad9cb003d0c68bdbda5b546ba0ca81cbe72e4ffd",
+    "rgba_sha256": "c7973ce762e52d50e6b49abb166449d0c1bd958334f362619629f2a27956009b",
     "width": 480
   },
   "scene": {
@@ -853,7 +853,9 @@
           0.0,
           270.0
         ],
-        "components": [],
+        "components": [
+          "BeaconPulseComponent"
+        ],
         "id": "extraction_ring",
         "layer": "default",
         "material": {
@@ -3103,11 +3105,11 @@
       479,
       269
     ],
-    "content_pixels": 99900,
+    "content_pixels": 99902,
     "content_ratio": 0.7708,
     "dominant_colors": [
       {
-        "pixels": 24306,
+        "pixels": 24295,
         "rgb": [
           8,
           8,
@@ -3115,7 +3117,7 @@
         ]
       },
       {
-        "pixels": 21291,
+        "pixels": 21289,
         "rgb": [
           24,
           24,
@@ -3123,7 +3125,7 @@
         ]
       },
       {
-        "pixels": 16917,
+        "pixels": 16918,
         "rgb": [
           8,
           24,
@@ -3131,7 +3133,7 @@
         ]
       },
       {
-        "pixels": 16042,
+        "pixels": 16033,
         "rgb": [
           24,
           40,
@@ -3205,8 +3207,8 @@
         112.61,
         62.62,
         108.36,
-        43.54,
-        24.91
+        42.9,
+        24.85
       ],
       [
         16.83,
@@ -3215,8 +3217,8 @@
         72.04,
         35.03,
         75.88,
-        32.12,
-        42.24
+        31.41,
+        41.4
       ],
       [
         13.55,
@@ -3225,15 +3227,15 @@
         71.35,
         66.56,
         34.97,
-        27.97,
-        41.83
+        27.9,
+        41.05
       ]
     ],
-    "mean_luma": 33.17,
+    "mean_luma": 33.12,
     "mean_rgb": [
-      27.85,
-      32.61,
-      54.4
+      27.51,
+      32.64,
+      54.37
     ]
   },
   "ui": null

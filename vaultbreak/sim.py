@@ -60,6 +60,9 @@ class SentinelState:
     alert_timer: float = 0.0
     replan_timer: float = 0.0
     stun_timer: float = 0.0
+    # Suspicion raised by a noise lure, not by seeing the player. Scoring uses
+    # it, and it is covered in full_state()["cooldowns"]["lure_suspicion"].
+    lure_suspicion: bool = False
     yaw: float = 0.0
 
     @property
@@ -145,8 +148,18 @@ class VaultSim:
         self.gold: list[bool] = [False] * len(self.level.gold_cells)
         self.gold_collected: int = 0
         self.times_spotted: int = 0
+        # Presentation-only: camera alerts deny the ghost award but do not
+        # increment times_spotted, so the debrief needs its own count.
+        self.camera_sightings: int = 0
+        # Cumulative flag: any camera reaching alert level at any frame.
+        self.camera_tracked: bool = False
+        # Cumulative sentinel sighting (non-lure suspicion >= 0.5), including
+        # alert-level detection that later fades without a full chase.
+        self.sentinel_tracked: bool = False
         self.hits_taken: int = 0
         self.ghost_bonus: int = 0
+        self.par_bonus: int = 0
+        self.unseen_claims: int = 0
         self.rank: str = "-"
         self.outcome: str = "active"
         self.damage_cooldown: float = 0.0
@@ -253,6 +266,36 @@ class VaultSim:
         return max(s.alertness for s in self.sentinels)
 
     @property
+    def camera_suspicion(self) -> float:
+        """Peak suspicion across cameras only (sentinels use alert_level)."""
+        return max((cam.suspicion for cam in self.cameras), default=0.0)
+
+    @property
+    def witness_alert(self) -> float:
+        """Peak sentinel alertness excluding noise-only investigation lures."""
+        return max(
+            (s.alertness for s in self.sentinels if not s.lure_suspicion),
+            default=0.0,
+        )
+
+    @property
+    def witness_suspicion(self) -> float:
+        """Peak suspicion from sensors that actually observed the player.
+
+        Noise lures raise a guard's suspicion without any sighting, so they
+        must not forfeit unseen claims or the ghost award.
+        """
+        guard_max = max(
+            (
+                sentinel.suspicion
+                for sentinel in self.sentinels
+                if not sentinel.lure_suspicion
+            ),
+            default=0.0,
+        )
+        return max(guard_max, self.camera_suspicion)
+
+    @property
     def max_suspicion(self) -> float:
         s_max = max((s.suspicion for s in self.sentinels), default=0.0)
         c_max = max((c.suspicion for c in self.cameras), default=0.0)
@@ -357,6 +400,17 @@ class VaultSim:
         self.events.append("terminal_hacked")
         return True
 
+    def _claim_is_unseen(self) -> bool:
+        """A claim is unseen only if no sensor is tracking or has tracked us."""
+        return (
+            self.witness_alert < 0.5
+            and self.witness_suspicion < 0.5
+            and not self.camera_tracked
+            and not self.sentinel_tracked
+            and self.times_spotted == 0
+            and self.camera_sightings == 0
+        )
+
     def collect_relic(self, index: int) -> bool:
         """Collect relic ``index`` if not already taken."""
         if not 0 <= index < len(self.relics):
@@ -365,6 +419,11 @@ class VaultSim:
             return False
         self.relics[index] = True
         self.score += 300
+        # A claim is "unseen" only while no sentinel is alerted AND no sensor
+        # (including a security camera) is currently tracking the player.
+        if self._claim_is_unseen():
+            self.unseen_claims += 1
+            self.score += 40
         self.events.append(f"relic_collected:{index}:{RELIC_NAMES[index]}")
         if self.relics_collected == len(self.relics):
             self.events.append("all_relics")
@@ -379,6 +438,9 @@ class VaultSim:
         self.gold[index] = True
         self.gold_collected += 1
         self.score += 100
+        if self._claim_is_unseen():
+            self.unseen_claims += 1
+            self.score += 40
         self.events.append(f"gold_collected:{index}")
         return True
 
@@ -386,13 +448,22 @@ class VaultSim:
         """Emit an acoustic decoy ping in front of the player to lure nearest sentinel."""
         if self.outcome != "active" or self.decoy_cooldown > 0.0:
             return False
+        if not any(
+            s.stun_timer <= 0.0 and s.state != "chase" for s in self.sentinels
+        ):
+            # Nobody can be redirected; do not spend the cooldown or emit
+            # cues for a decoy that would have no effect.
+            return False
         probe = self.player.position + self.forward_horizontal() * 2.5
         target_cell = self.level.nearest_open_cell(probe, gate_open=self.gate_open)
+        # Only spend the cooldown and emit cues once a guard actually takes
+        # the bait; an unreachable ping must not look like a successful decoy.
+        if not self._lure_nearest_sentinel(target_cell, duration=5.0):
+            return False
         self.decoy_position = self.level.world_center(target_cell, 0.35)
         self.decoy_timer = 5.0
         self.decoy_cooldown = 6.0
         self.events.append("decoy_deployed")
-        self._lure_nearest_sentinel(target_cell, duration=5.0)
         return True
 
     def activate_scan(self) -> bool:
@@ -426,24 +497,38 @@ class VaultSim:
         self.events.append("emp_launched")
         return True
 
-    def _lure_nearest_sentinel(self, cell: Cell, *, duration: float) -> None:
+    def _lure_nearest_sentinel(self, cell: Cell, *, duration: float) -> bool:
         if not self.sentinels:
-            return
+            return False
         target_pos = self.level.world_center(cell, SENTINEL_HALF.y)
-        candidates = [s for s in self.sentinels if s.stun_timer <= 0.0]
+        # A guard already chasing cannot be redirected; try the next nearest
+        # one instead of silently wasting the decoy/alarm/camera alert.
+        candidates = [
+            s
+            for s in self.sentinels
+            if s.stun_timer <= 0.0
+            and s.state != "chase"
+            and s.agent.grid.in_bounds(cell)
+            and s.agent.grid.is_open(cell)
+        ]
         if not candidates:
-            return
+            return False
         nearest = min(
             candidates,
             key=lambda s: (s.position - target_pos).length_squared(),
         )
-        if nearest.state == "chase":
-            return
-        if nearest.agent.set_goal(cell):
-            nearest.state = "alert"
-            nearest.suspicion = max(nearest.suspicion, 0.85)
-            nearest.alertness = max(1.0, nearest.suspicion)
-            nearest.alert_timer = duration
+        if not nearest.agent.set_goal(cell):
+            return False
+        # Preserve a genuine sighting: a guard already suspicious from
+        # seeing the player must stay a witness even if a noise lure also
+        # redirects it. Only pure noise investigations are flagged.
+        genuine = nearest.suspicion >= 0.5 and not nearest.lure_suspicion
+        nearest.state = "alert"
+        nearest.suspicion = max(nearest.suspicion, 0.85)
+        nearest.alertness = max(1.0, nearest.suspicion)
+        nearest.lure_suspicion = not genuine
+        nearest.alert_timer = duration
+        return True
 
     def _has_line_of_sight(
         self,
@@ -504,8 +589,9 @@ class VaultSim:
             if sprinting
             else self.difficulty_spec.sight_range
         )
+        # Hearing is acoustic: smoke occludes sight, not sound.
         if dist_xz <= hear_range and self._has_line_of_sight(
-            sentinel_eye, player_eye, max_range=hear_range + 0.5
+            sentinel_eye, player_eye, max_range=hear_range + 0.5, respect_smoke=False
         ):
             return True, 1.4 if dist_xz <= 2.2 else 1.0
 
@@ -549,14 +635,28 @@ class VaultSim:
                     seen = True
             if seen:
                 rate = 0.85 * self.difficulty_spec.sentinel_speed_scale * (0.65 if self.crouching else 1.0)
+                was_suspicious = cam.suspicion >= 1.0
                 cam.suspicion = min(1.0, cam.suspicion + rate * dt)
-                if cam.suspicion >= 1.0 and cam.alert_cooldown <= 0.0:
-                    cam.alert_cooldown = 5.0
+                # One continuous watch is one sighting: fire on the rising
+                # edge only, while the cooldown still governs guard re-lures.
+                if not was_suspicious and cam.suspicion >= 1.0:
+                    # A fresh acquisition is a sighting even if the guard
+                    # re-lure cooldown is still running; the cooldown only
+                    # decides whether to divert a sentinel this frame.
+                    self.camera_sightings += 1
                     self.events.append(f"camera_alert:{cam.index}")
-                    cell = self.level.nearest_open_cell(self.player.position, gate_open=self.gate_open)
-                    self._lure_nearest_sentinel(cell, duration=4.5)
+                    if cam.alert_cooldown <= 0.0:
+                        cell = self.level.nearest_open_cell(
+                            self.player.position, gate_open=self.gate_open
+                        )
+                        # Only spend the re-lure cooldown when a guard was
+                        # actually diverted, matching decoy/alarm behaviour.
+                        if self._lure_nearest_sentinel(cell, duration=4.5):
+                            cam.alert_cooldown = 5.0
             else:
                 cam.suspicion = max(0.0, cam.suspicion - 0.65 * dt)
+            if cam.suspicion >= 0.5:
+                self.camera_tracked = True
 
     def _update_emp_and_smoke(self, dt: float) -> None:
         if self.smoke_cloud is not None:
@@ -598,9 +698,19 @@ class VaultSim:
                 sentinel.suspicion = 0.0
                 sentinel.alertness = 0.0
                 sentinel.state = "patrol"
+                # Clear chase residue: a stunned guard must not keep chase
+                # speed or a stale alert timer when the stun wears off.
+                sentinel.alert_timer = 0.0
+                sentinel.agent.speed = PATROL_SPEED * self.difficulty_spec.sentinel_speed_scale
+                # Retarget to the patrol route immediately, otherwise the
+                # guard wakes and walks to the old player cell instead.
+                sentinel.agent.set_goal(
+                    sentinel.patrol_route[sentinel.patrol_index]
+                )
         for cam in self.cameras:
             if (self.camera_world_position(cam) - center).length() <= 6.5:
-                cam.disabled_timer = 8.0
+                # Never shorten a longer disable already earned by a hack.
+                cam.disabled_timer = max(cam.disabled_timer, 8.0)
                 cam.suspicion = 0.0
         self.events.append("emp_detonated")
 
@@ -694,23 +804,16 @@ class VaultSim:
                 idx = int(name.split("_", 1)[1])
                 self.collect_gold(idx)
             elif name == "alarm_pad" and self.alarm_cooldown <= 0.0:
-                self.alarm_cooldown = 4.0
-                self.events.append("alarm_triggered")
-                self._lure_nearest_sentinel(self.level.alarm_cell, duration=6.0)
+                # Only raise a real alarm (and burn the cooldown) if a guard
+                # can actually respond; otherwise the pad is inert.
+                if self._lure_nearest_sentinel(self.level.alarm_cell, duration=6.0):
+                    self.alarm_cooldown = 4.0
+                    self.events.append("alarm_triggered")
             elif name == "extraction_zone" and self.relics_collected == len(self.relics):
                 self._complete_escape()
 
-        for active_name in events.active:
-            if active_name.startswith("laser_") and self.cloak_timer <= 0.0:
-                if self.damage_cooldown <= 0.0 and self.outcome == "active":
-                    idx = int(active_name.split("_", 1)[1])
-                    self._apply_damage("laser_hit")
-                    if 0 <= idx < len(self.level.lasers):
-                        self._lure_nearest_sentinel(self.level.lasers[idx].cell, duration=5.0)
-
-        if "extraction_zone" in events.active and self.relics_collected == len(self.relics):
-            self._complete_escape()
-
+        # Abilities pressed this frame take effect before hazard damage: a
+        # reactively-toggled cloak protects against a laser stepped into now.
         if "interact" in actions.pressed and self.outcome == "active":
             switch_pos = self.level.world_center(self.level.switch_cell, 1.0)
             if (switch_pos - self.player.position).length() <= 2.4:
@@ -728,17 +831,41 @@ class VaultSim:
         if "emp" in actions.pressed and self.outcome == "active":
             self.launch_emp()
 
+        for active_name in events.active:
+            # The switch may have opened the gate this frame, powering down
+            # lasers; re-check at damage time instead of trusting stale events.
+            if (
+                active_name.startswith("laser_")
+                and self.cloak_timer <= 0.0
+                and not self.gate_open
+            ):
+                if self.damage_cooldown <= 0.0 and self.outcome == "active":
+                    idx = int(active_name.split("_", 1)[1])
+                    self._apply_damage("laser_hit")
+                    if 0 <= idx < len(self.level.lasers):
+                        self._lure_nearest_sentinel(self.level.lasers[idx].cell, duration=5.0)
+
+        if "extraction_zone" in events.active and self.relics_collected == len(self.relics):
+            self._complete_escape()
+
     def _complete_escape(self) -> None:
         if self.outcome != "active":
             return
         self.outcome = "escaped"
         time_bonus = max(0, int((180.0 - self.time) * 2.0))
-        self.ghost_bonus = (
-            (400 if self.times_spotted == 0 else 0)
-            + (250 if self.hits_taken == 0 else 0)
-        )
-        self.score += 500 + time_bonus + self.ghost_bonus
-        if (self.times_spotted == 0 and self.hits_taken == 0) or self.score >= 2300:
+        # Camera sightings are cumulative like sentinel ones: a camera that
+        # tracked us at any point (even partially) denies the unseen award,
+        # but only FULL acquisitions (camera_sightings) count in the debrief.
+        # Reuse the exact claim predicate so a visibly alerted guard can never
+        # be scored as unseen at extraction.
+        unseen = self._claim_is_unseen()
+        unhurt = self.hits_taken == 0
+        self.ghost_bonus = (400 if unseen else 0) + (250 if unhurt else 0)
+        self.par_bonus = 250 if self.time <= self.level.par_time else 0
+        self.score += 500 + time_bonus + self.ghost_bonus + self.par_bonus
+        # Rank S is the stealth rank: it requires a clean, unseen, unhurt run.
+        # A high score alone on a compromised run can only reach A.
+        if unseen and unhurt:
             self.rank = "S"
         elif self.score >= 1800:
             self.rank = "A"
@@ -766,9 +893,19 @@ class VaultSim:
                 continue
 
             detected, urgency = self._sentinel_detects_player(sentinel, sprinting)
+            if (
+                sentinel.suspicion >= 0.5
+                and not sentinel.lure_suspicion
+            ):
+                # Latch a real sentinel sighting so fading suspicion cannot
+                # retroactively restore unseen-claim/ghost credit. Suspicion
+                # this high only arises from a genuine detection (lures are
+                # flagged separately).
+                self.sentinel_tracked = True
 
             if detected:
                 prev_state = sentinel.state
+                sentinel.lure_suspicion = False
                 sentinel.suspicion = min(
                     2.0,
                     sentinel.suspicion + self.difficulty_spec.alert_rate * urgency * dt,
@@ -792,10 +929,12 @@ class VaultSim:
                 sentinel.alert_timer = max(0.0, sentinel.alert_timer - dt)
                 sentinel.suspicion = max(0.55, sentinel.suspicion - 0.55 * dt)
                 sentinel.alertness = sentinel.suspicion
+
                 if sentinel.alert_timer == 0.0:
                     sentinel.state = "patrol"
                     sentinel.suspicion = 0.0
                     sentinel.alertness = 0.0
+                    sentinel.lure_suspicion = False
                     sentinel.agent.speed = patrol_spd
                     sentinel.agent.set_goal(sentinel.patrol_route[sentinel.patrol_index])
             else:
@@ -830,9 +969,11 @@ class VaultSim:
         """Advance the VaultBreak simulation by ``dt`` seconds."""
         if actions is None:
             actions = ActionState()
-        if dt <= 0.0:
-            return
+        # Events belong to this call, even when it is a no-op tick: leaving
+        # them lets a later consumer replay sounds and particles twice.
         self.events.clear()
+        if not math.isfinite(dt) or dt <= 0.0:
+            return
         self.command_log.record(actions)
 
         if self.outcome != "active":
@@ -884,8 +1025,12 @@ class VaultSim:
             "alert_level": round(self.alert_level, 3),
             "max_suspicion": round(self.max_suspicion, 3),
             "times_spotted": self.times_spotted,
+            "camera_sightings": self.camera_sightings,
             "hits_taken": self.hits_taken,
             "ghost_bonus": self.ghost_bonus,
+            "par_time": self.level.par_time,
+            "par_bonus": self.par_bonus,
+            "unseen_claims": self.unseen_claims,
             "rank": self.rank,
             "outcome": self.outcome,
             "player_pos": [
@@ -903,6 +1048,7 @@ class VaultSim:
             "cloak_active": self.cloak_timer > 0.0,
             "emp_cooldown": round(self.emp_cooldown, 3),
             "emp_active": self.emp_orb is not None,
+            "emp_uses": self.emp_uses,
             "smoke_active": self.smoke_cloud is not None,
             "active_lasers": list(self.active_lasers()),
             "distance_moved": round(self.distance_moved, 4),
@@ -952,6 +1098,10 @@ class VaultSim:
                     "patrol_index": s.patrol_index,
                     "waypoint_index": s.agent.follower.index,
                     "stun_timer": round(s.stun_timer, 4),
+                    "suspicion": round(s.suspicion, 6),
+                    "alert_timer": round(s.alert_timer, 6),
+                    "speed": round(s.agent.speed, 6),
+                    "yaw": round(s.yaw, 6),
                     "goal": None if s.agent.goal is None else list(s.agent.goal),
                     "path": [
                         [round(pt.x, 4), round(pt.y, 4), round(pt.z, 4)]
@@ -988,5 +1138,46 @@ class VaultSim:
                 "emp": round(self.emp_cooldown, 6),
                 "alarm": round(self.alarm_cooldown, 6),
                 "smoke": round(self.smoke_cloud.timer, 6) if self.smoke_cloud is not None else 0.0,
+                "camera_alerts": [round(c.alert_cooldown, 6) for c in self.cameras],
+                "camera_disabled": [round(c.disabled_timer, 6) for c in self.cameras],
+                "camera_suspicion": [round(c.suspicion, 6) for c in self.cameras],
+                "triggers_active": sorted(str(name) for name in self.triggers.active),
+                "replan": [round(s.replan_timer, 6) for s in self.sentinels],
+                "player_yaw": round(self.player_yaw, 6),
+                "player_pitch": round(self.player_pitch, 6),
+                "camera_tracked": self.camera_tracked,
+                "sentinel_tracked": self.sentinel_tracked,
+                "gold": list(self.gold),
+                "lure_suspicion": [s.lure_suspicion for s in self.sentinels],
+                "cloak_active": round(self.cloak_timer, 6),
+                "scan_active": round(self.scan_timer, 6),
+                "decoy_active": round(self.decoy_timer, 6),
+                "emp_orb": (
+                    None
+                    if self.emp_orb is None
+                    else {
+                        "position": [
+                            round(self.emp_orb.position.x, 6),
+                            round(self.emp_orb.position.y, 6),
+                            round(self.emp_orb.position.z, 6),
+                        ],
+                        "velocity": [
+                            round(self.emp_orb.velocity.x, 6),
+                            round(self.emp_orb.velocity.y, 6),
+                            round(self.emp_orb.velocity.z, 6),
+                        ],
+                        "fuse": round(self.emp_orb.fuse, 6),
+                    }
+                ),
+                "smoke_center": (
+                    None
+                    if self.smoke_cloud is None
+                    else [
+                        round(self.smoke_cloud.center.x, 6),
+                        round(self.smoke_cloud.center.y, 6),
+                        round(self.smoke_cloud.center.z, 6),
+                        round(self.smoke_cloud.radius, 6),
+                    ]
+                ),
             },
         }

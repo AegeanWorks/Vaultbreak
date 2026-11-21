@@ -5,7 +5,9 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
+from keystone.texture import TextureData
 from keystone.ui import Canvas, HudState
+from keystone.ui.widgets import badge, label_row, panel, progress_bar, table
 
 if TYPE_CHECKING:
     from vaultbreak.sim import VaultSim
@@ -26,9 +28,12 @@ ACCENT_MAGENTA = (0.95, 0.38, 0.78, 1.0)
 def _stealth_label(sim: VaultSim) -> tuple[str, tuple[float, float, float, float]]:
     if sim.cloak_timer > 0.0:
         return f"CLOAKED {sim.cloak_timer:.1f}S", ACCENT_VIOLET
-    if sim.alert_level >= 1.5:
+    # Cameras are sensors too: full camera suspicion is as much a sighting as
+    # a sentinel chase, so do not headline "HIDDEN" while one is tracking us.
+    tracked = sim.camera_tracked or sim.sentinel_tracked
+    if sim.alert_level >= 1.5 or sim.camera_suspicion >= 1.0:
         return "SPOTTED!", ACCENT_RED
-    if sim.alert_level >= 0.5:
+    if sim.alert_level >= 0.5 or sim.camera_suspicion >= 0.5 or tracked:
         return "ALERT", ACCENT_AMBER
     return "HIDDEN", ACCENT_GREEN
 
@@ -37,23 +42,37 @@ def _objective_text(sim: VaultSim) -> str:
     if sim.outcome == "escaped":
         return f"Escaped F{sim.floor} (Rank {sim.rank}). Press (R) for next run or (4) next floor."
     if sim.outcome == "captured":
-        return "Captured by sentinels. Press (R) to retry."
+        # Damage can come from sentinels or cycling lasers, so don't name a
+        # culprit the game does not actually track.
+        return "Captured. Press (R) to retry."
     if sim.relics_collected < len(sim.relics):
+        remaining = len(sim.relics) - sim.relics_collected
         if not sim.gate_open:
-            return "Grab 3 relics. Flip switch (F) for Sanctum. Hack terminal (F) to breach."
-        return f"Sanctum open! Claim remaining relics ({sim.relics_collected}/3)."
+            noun = "relic" if remaining == 1 else "relics"
+            hint = f"Grab {remaining} {noun}. Flip switch (F) for Sanctum."
+            if not sim.terminal_hacked:
+                hint += " Hack terminal (F) to breach."
+            return hint
+        return (
+            f"Sanctum open! Claim remaining relics "
+            f"({sim.relics_collected}/{len(sim.relics)})."
+        )
     return "All relics secured! Return to Extraction Pad."
 
 
 def _draw_minimap(canvas: Canvas, state: HudState, sim: VaultSim) -> None:
-    cell = 6 if state.width >= 620 else 4
+    # A wide but short canvas (e.g. 640x360) cannot fit the 6px map below the
+    # status panel; fall back to the compact cells instead of hiding the map.
+    cell = 6 if state.width >= 620 and state.height >= 480 else 4
     map_w = sim.level.width * cell
     map_h = sim.level.height * cell
     pad = 8
     margin = 12 if state.width >= 620 else 6
     x0 = margin
     y0 = state.height - (64 if state.width >= 620 else 28) - (map_h + pad * 2)
-    if y0 < 230:
+    # The 230px clearance belongs to the scale-2 layout; at compact cells
+    # the status panel ends much higher, so use its actual clearance.
+    if y0 < (230 if cell == 6 else 112):
         return
 
     canvas.rect(x0, y0, map_w + pad * 2, map_h + pad * 2, PANEL_BG)
@@ -73,6 +92,9 @@ def _draw_minimap(canvas: Canvas, state: HudState, sim: VaultSim) -> None:
                 canvas.rect(px, py, cell, cell, ACCENT_RED)
             elif ch == "E":
                 canvas.rect(px, py, cell, cell, ACCENT_CYAN)
+            elif ch == "A":
+                # The alarm pad summons a guard; telegraph it on the overlay.
+                canvas.rect(px + 1, py + 1, max(2, cell - 2), max(2, cell - 2), ACCENT_AMBER)
             elif ch == "S":
                 color = ACCENT_GREEN if sim.gate_open else ACCENT_AMBER
                 canvas.rect(px, py, cell, cell, color)
@@ -119,13 +141,27 @@ def _draw_minimap(canvas: Canvas, state: HudState, sim: VaultSim) -> None:
         cpos = sim.camera_world_position(cam)
         cx = ox + (cpos.x / sim.level.tile_size) * cell
         cy = oy + (cpos.z / sim.level.tile_size) * cell
-        ccolor = TEXT_DIM if cam.disabled_timer > 0.0 else ACCENT_MAGENTA
+        # Match the 3-D cone/HUD: a camera that fully acquired the player is
+        # red, a partially tracking one amber, otherwise neutral magenta.
+        if cam.disabled_timer > 0.0:
+            ccolor = TEXT_DIM
+        elif cam.suspicion >= 1.0:
+            ccolor = ACCENT_RED
+        elif cam.suspicion >= 0.5:
+            ccolor = ACCENT_AMBER
+        else:
+            ccolor = ACCENT_MAGENTA
         if cam.disabled_timer <= 0.0:
+            # Scale the indicator with the camera's real sight range so the
+            # minimap agrees with the 3-D detection cone.
+            reach = (
+                cam.spec.sight_range / sim.level.tile_size
+            ) * cell
             canvas.line(
                 cx,
                 cy,
-                cx + math.sin(cam.yaw) * (cell * 1.5),
-                cy - math.cos(cam.yaw) * (cell * 1.5),
+                cx + math.sin(cam.yaw) * reach,
+                cy - math.cos(cam.yaw) * reach,
                 ccolor,
                 thickness=1,
             )
@@ -140,10 +176,34 @@ def _draw_minimap(canvas: Canvas, state: HudState, sim: VaultSim) -> None:
     for sentinel in sim.sentinels:
         sx = ox + (sentinel.position.x / sim.level.tile_size) * cell
         sy = oy + (sentinel.position.z / sim.level.tile_size) * cell
-        scolor = ACCENT_CYAN if sentinel.stun_timer > 0.0 else (ACCENT_RED if sentinel.state == "chase" else ACCENT_AMBER)
-        fx = sx + math.sin(sentinel.yaw) * (cell * 1.4)
-        fz = sy - math.cos(sentinel.yaw) * (cell * 1.4)
-        canvas.line(sx, sy, fx, fz, scolor, thickness=1)
+        # Match the 3-D cone/audio: only a full chase is red; a searching
+        # guard (alertness decayed below 1.5) is amber.
+        scolor = (
+            ACCENT_CYAN
+            if sentinel.stun_timer > 0.0
+            else (
+                ACCENT_RED
+                if sentinel.alertness >= 1.5
+                else ACCENT_AMBER
+                if sentinel.alertness >= 0.5
+                else ACCENT_GOLD
+            )
+        )
+        # Match the drawn direction tick to the tier's full detection range,
+        # including sprint, as the 3-D sentinel cone already does.
+        reach = (
+            max(
+                sim.difficulty_spec.sight_range,
+                sim.difficulty_spec.sprint_sight_range,
+            )
+            / sim.level.tile_size
+        ) * cell
+        # A stunned guard's 3-D cone is hidden and it senses nothing, so do
+        # not draw a detection-reach tick for it.
+        if sentinel.stun_timer <= 0.0:
+            fx = sx + math.sin(sentinel.yaw) * reach
+            fz = sy - math.cos(sentinel.yaw) * reach
+            canvas.line(sx, sy, fx, fz, scolor, thickness=1)
         canvas.rect(sx - 2, sy - 2, 4, 4, scolor)
 
     px = ox + (sim.player.position.x / sim.level.tile_size) * cell
@@ -180,8 +240,9 @@ def draw_vault_hud(
     show_minimap: bool = True,
     scan_summary: str | None = None,
     tactical_cam_active: bool = False,
+    emblem_texture: TextureData | None = None,
 ) -> None:
-    """Draw VaultBreak's status card, suspicion meter, scan/tactical banner, and minimap."""
+    """Draw VaultBreak's status card, suspicion meter, emblem crest, and debrief."""
     scale = 2 if state.width >= 620 and state.height >= 360 else 1
     margin = 12 if scale == 2 else 6
     line = 9 * scale
@@ -190,8 +251,19 @@ def draw_vault_hud(
     status_y = margin + line * 3 + 12 * scale
     box_w = 212 * scale
     box_h = line * 6 + 10 * scale
-    canvas.rect(margin, status_y, box_w, box_h, PANEL_BG)
+    panel(canvas, margin, status_y, box_w, box_h, PANEL_BG)
     canvas.frame(margin, status_y, box_w, box_h, PANEL_BORDER, thickness=1)
+
+    emblem_sz = 12 * scale
+    if emblem_texture is not None:
+        canvas.image(
+            margin + box_w - emblem_sz - 6 * scale,
+            status_y + 4 * scale,
+            emblem_sz,
+            emblem_sz,
+            emblem_texture,
+        )
+    header_max_w = box_w - (emblem_sz + 16 * scale if emblem_texture is not None else 12 * scale)
 
     stealth_text, stealth_color = _stealth_label(sim)
     stance = "CROUCH" if sim.crouching else "STAND"
@@ -209,14 +281,22 @@ def draw_vault_hud(
     canvas.text(
         margin + 6 * scale,
         status_y + 4 * scale,
-        f"F{sim.floor} {sim.level.floor_name.upper()} - {sim.difficulty.upper()} ({stance})",
+        canvas.fit_text(
+            f"F{sim.floor} {sim.level.floor_name.upper()} - {sim.difficulty.upper()} ({stance})",
+            header_max_w,
+            1,
+        ),
         ACCENT_CYAN,
         1,
     )
     canvas.text(
         margin + 6 * scale,
         status_y + 4 * scale + line,
-        f"RELICS {sim.relics_collected}/3  GOLD {sim.gold_collected}/{len(sim.gold)}  HP {sim.integrity}/{sim.max_integrity}  TERM {term_flag}",
+        canvas.fit_text(
+            f"RELICS {sim.relics_collected}/{len(sim.relics)}  GOLD {sim.gold_collected}/{len(sim.gold)}  HP {sim.integrity}/{sim.max_integrity}  TERM {term_flag}",
+            header_max_w,
+            1,
+        ),
         ACCENT_GOLD,
         1,
     )
@@ -227,21 +307,67 @@ def draw_vault_hud(
         stealth_color,
         scale,
     )
-    # Suspicion bar on right side of status box line 2.
+    # Suspicion progress bar below the emblem crest.
     bar_w = 54 * scale
     bar_x = margin + box_w - bar_w - 6 * scale
     bar_y = status_y + 5 * scale + line * 2
     bar_h = max(4, 5 * scale)
+    # A camera acquisition (suspicion 1.0) is as much a spotting as a sentinel
+    # chase (1.5), so normalise both to a full red bar.
+    tracked = sim.camera_tracked or sim.sentinel_tracked
+    fill_ratio = min(
+        1.0,
+        max(
+            0.0,
+            max(sim.alert_level / 1.5, sim.camera_suspicion),
+            # Keep a visible floor while the stealth label stays latched ALERT.
+            0.5 if tracked else 0.0,
+        ),
+    )
+    fill_color = (
+        ACCENT_RED
+        if sim.alert_level >= 1.5 or sim.camera_suspicion >= 1.0
+        else ACCENT_AMBER
+    )
+    progress_bar(
+        canvas,
+        bar_x,
+        bar_y,
+        bar_w,
+        bar_h,
+        fill_ratio,
+        scale=scale,
+        fill_color=fill_color,
+        track_color=(0.08, 0.10, 0.16, 0.9),
+    )
     canvas.frame(bar_x, bar_y, bar_w, bar_h, PANEL_BORDER, thickness=1)
-    fill_ratio = min(1.0, max(0.0, sim.max_suspicion / 1.5))
-    if fill_ratio > 0.0:
-        fill_color = ACCENT_RED if sim.max_suspicion >= 1.5 else ACCENT_AMBER
-        canvas.rect(bar_x + 1, bar_y + 1, max(1, (bar_w - 2) * fill_ratio), bar_h - 2, fill_color)
+
+    badge_label = (
+        "TAC CAM"
+        if tactical_cam_active
+        else (
+            "CLOAK"
+            if sim.cloak_timer > 0.0
+            else ("CROUCH" if sim.crouching else "STAND")
+        )
+    )
+    badge_color = (
+        ACCENT_MAGENTA
+        if tactical_cam_active
+        else (
+            ACCENT_VIOLET
+            if sim.cloak_timer > 0.0
+            else (ACCENT_CYAN if sim.crouching else ACCENT_GREEN)
+        )
+    )
+    badge_w = canvas.text_width(badge_label, 1) + 4
+    badge_x = margin + box_w - 6 * scale - badge_w
+    badge(canvas, badge_x, status_y + 4 * scale + line * 3, badge_label, scale=1, color=badge_color)
 
     canvas.text(
         margin + 6 * scale,
         status_y + 4 * scale + line * 3,
-        gate_text,
+        canvas.fit_text(gate_text, box_w - badge_w - 18 * scale, scale),
         ACCENT_GREEN if sim.gate_open else ACCENT_AMBER,
         scale,
     )
@@ -265,15 +391,18 @@ def draw_vault_hud(
     obj_x = state.width - margin - obj_w
     obj_h = line * 4 + 10 * scale
     obj_y = state.height - margin - obj_h
-    canvas.rect(obj_x, obj_y, obj_w, obj_h, PANEL_BG)
+    panel(canvas, obj_x, obj_y, obj_w, obj_h, PANEL_BG)
     canvas.frame(obj_x, obj_y, obj_w, obj_h, PANEL_BORDER, thickness=1)
-    canvas.text(obj_x + 6 * scale, obj_y + 4 * scale, f"SCORE {sim.score}", ACCENT_GOLD, scale)
-    canvas.text_right(
-        obj_x + obj_w - 6 * scale,
+    label_row(
+        canvas,
+        obj_x + 6 * scale,
         obj_y + 4 * scale,
-        f"{sim.time:.1f}S",
-        TEXT_MAIN,
-        scale,
+        obj_w - 12 * scale,
+        f"SCORE {sim.score}",
+        f"{sim.time:.1f}S / PAR {int(sim.level.par_time)}S",
+        scale=scale,
+        label_color=ACCENT_GOLD,
+        value_color=TEXT_MAIN,
     )
     canvas.paragraph(
         obj_x + 6 * scale,
@@ -315,7 +444,7 @@ def draw_vault_hud(
             sw = min(state.width - 40, 210 * scale)
             sx = (state.width - sw) // 2
             sy = status_y + box_h + 6
-            canvas.rect(sx, sy, sw, line + 6 * scale, PANEL_BG)
+            panel(canvas, sx, sy, sw, line + 6 * scale, PANEL_BG)
             canvas.frame(sx, sy, sw, line + 6 * scale, banner_color, thickness=1)
             canvas.text_center(state.width // 2, sy + 4 * scale, banner_text, banner_color, 1)
 
@@ -323,7 +452,7 @@ def draw_vault_hud(
         banner_w = min(state.width - 40, 175 * scale)
         bx = (state.width - banner_w) // 2
         by = status_y + box_h + 10
-        canvas.rect(bx, by, banner_w, line * 2 + 8 * scale, PANEL_BG)
+        panel(canvas, bx, by, banner_w, line * 2 + 8 * scale, PANEL_BG)
         canvas.frame(bx, by, banner_w, line * 2 + 8 * scale, ACCENT_GOLD, thickness=1)
         canvas.text_center(state.width // 2, by + 4 * scale, "VAULTBREAK", ACCENT_GOLD, scale)
         canvas.text_center(
@@ -336,42 +465,51 @@ def draw_vault_hud(
 
     if sim.outcome in ("escaped", "captured"):
         modal_w = min(state.width - 40, 235 * scale)
-        modal_h = line * 5 + 16 * scale
+        modal_h = line * 6 + 22 * scale
         mx = (state.width - modal_w) // 2
-        my = max(margin, cy - modal_h // 2 + 12)
+        min_my = status_y + box_h + 10 if scale >= 2 else margin
+        my = max(min_my, min(state.height - margin - modal_h, cy - modal_h // 2 + 24))
         accent = ACCENT_GREEN if sim.outcome == "escaped" else ACCENT_RED
         title = (
             f"VAULT ESCAPED! RANK {sim.rank}"
             if sim.outcome == "escaped"
             else "CAPTURED!"
         )
-        canvas.rect(mx, my, modal_w, modal_h, (0.03, 0.04, 0.08, 0.9))
+        panel(canvas, mx, my, modal_w, modal_h, (0.03, 0.04, 0.08, 0.9))
         canvas.frame(mx, my, modal_w, modal_h, accent, thickness=2)
         canvas.text_center(state.width // 2, my + 6 * scale, title, accent, scale)
+        debrief_rows = (
+            ("SCORE", str(sim.score)),
+            (
+                "RELICS / GOLD",
+                f"{sim.relics_collected}/{len(sim.relics)}  GOLD {sim.gold_collected}",
+            ),
+            ("TIME / PAR", f"{sim.time:.1f}S / PAR {int(sim.level.par_time)}S"),
+            ("STEALTH BONUS", f"GHOST +{sim.ghost_bonus}  PAR +{sim.par_bonus}"),
+        )
+        table_h = table(
+            canvas,
+            mx + 14 * scale,
+            my + 8 * scale + line,
+            modal_w - 28 * scale,
+            debrief_rows,
+            scale=1,
+            gap=5 if scale == 2 else 2,
+            label_color=TEXT_DIM,
+            value_color=ACCENT_GOLD,
+        )
+        footer_y = my + 8 * scale + line + table_h + (8 if scale == 2 else 4)
         canvas.text_center(
             state.width // 2,
-            my + 6 * scale + line,
-            f"SCORE {sim.score}  RELICS {sim.relics_collected}/3  GOLD {sim.gold_collected}",
+            footer_y,
+            f"SPOTTED {sim.times_spotted + sim.camera_sightings}X  "
+            f"HITS {sim.hits_taken}  UNSEEN {sim.unseen_claims}",
             TEXT_MAIN,
             1,
         )
         canvas.text_center(
             state.width // 2,
-            my + 6 * scale + line * 2,
-            f"TIME {sim.time:.1f}S  GHOST BONUS +{sim.ghost_bonus}",
-            ACCENT_GOLD,
-            1,
-        )
-        canvas.text_center(
-            state.width // 2,
-            my + 6 * scale + line * 3,
-            f"SPOTTED {sim.times_spotted}X  HITS {sim.hits_taken}",
-            TEXT_DIM,
-            1,
-        )
-        canvas.text_center(
-            state.width // 2,
-            my + 6 * scale + line * 4,
+            footer_y + (line if scale == 2 else 10),
             "PRESS (R) TO RESTART OR (4) NEXT FLOOR",
             ACCENT_CYAN,
             1,

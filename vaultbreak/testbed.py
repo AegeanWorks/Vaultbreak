@@ -1,8 +1,10 @@
-"""Unified 37-source JSON-safe Keystone subsystem testbed report for VaultBreak."""
+"""Unified 43-source JSON-safe Keystone subsystem testbed report for VaultBreak."""
 
 from __future__ import annotations
 
 import inspect
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from keystone._version import __version__ as KEYSTONE_VERSION
@@ -11,15 +13,21 @@ from keystone.audio import audio_report
 from keystone.batch import merge_batches, plan_batches
 from keystone.camera_path import camera_path_player_report
 from keystone.camera_shaker import camera_shaker_report
+from keystone.component_codec import (
+    component_from_dict,
+    component_to_dict,
+    validate_component_types,
+)
 from keystone.content import material_digest, mesh_digest
 from keystone.culling import cull_scene, culling_enabled
 from keystone.gltf import load_gltf
 from keystone.gpu.instancing import plan_instanced
 from keystone.input import InputMap
+from keystone.library_trash import move_to_trash, restore_from_trash, trash_entries
 from keystone.nav_agent import nav_agent_report
 from keystone.nav_authoring import scene_boxes
 from keystone.particles import particles_report
-from keystone.pathfinding import find_path, path_report
+from keystone.pathfinding import find_path, line_of_sight, path_report, smooth_path
 from keystone.picking import hit_report, overlap_report
 from keystone.root_motion_presenter import root_motion_presenter_report
 from keystone.scene import OVERLAY_LAYER
@@ -29,7 +37,9 @@ from keystone.schema_diff import current_versions
 from keystone.skin import bone_matrices, skin_mesh
 from keystone.steering import Agent, seek, steering_report
 from keystone.tilemap import TileMap, tilemap_report
+from keystone.ui import Canvas, HudState
 
+from vaultbreak.anim import BeaconPulseComponent, RelicBobComponent
 from vaultbreak.assets import GUARDIAN_GLTF_REL, PROJECT_DIR
 from vaultbreak.profile import SCHEMA_VERSION as PROFILE_SCHEMA_VERSION
 
@@ -144,6 +154,52 @@ def build_testbed_report(game: Any) -> dict[str, object]:
     game.bind_input(mapping)
     restored_map = InputMap.from_dict(mapping.to_dict())
     nav_scene_boxes = scene_boxes(scene)
+
+    alert_state = game.sentinel_machines[0].states["alert"] if game.sentinel_machines else None
+    blend_2d = alert_state.blend_space2d if alert_state is not None else None
+    blend_2d_report = blend_2d.report() if blend_2d is not None else {}
+    if blend_2d is not None:
+        blend_2d_report["alert_sample_nodes"] = sorted(blend_2d.sample(2.0, 1.0, 0.25).keys())
+
+    smoothed_route = smooth_path(nav_grid, sample_route.path) if sample_route.found else ()
+    los_verified = (
+        all(line_of_sight(nav_grid, a, b) for a, b in zip(smoothed_route, smoothed_route[1:]))
+        if len(smoothed_route) >= 2
+        else bool(sample_route.found)
+    )
+
+    ui_canvas = Canvas(640, 360)
+    ui_hud = HudState(
+        game=game.name,
+        status=game.status(),
+        fps=60.0,
+        frame=1,
+        elapsed=round(sim.time, 3),
+        width=640,
+        height=360,
+    )
+    game.draw_ui(ui_canvas, ui_hud)
+
+    validated_types = validate_component_types(game.component_types)
+    bob_rt = component_from_dict(component_to_dict(RelicBobComponent()), validated_types)
+    pulse_rt = component_from_dict(component_to_dict(BeaconPulseComponent()), validated_types)
+
+    with tempfile.TemporaryDirectory() as tmp_trash_dir:
+        trash_root = Path(tmp_trash_dir)
+        sample_file = trash_root / "scratch_room.kscene"
+        sample_file.write_text('{"schema": 5, "nodes": []}', encoding="utf-8")
+        move_to_trash(sample_file, ".kscene")
+        trashed = trash_entries(trash_root, ".kscene")
+        restored_path = (
+            restore_from_trash(trash_root, trashed[0]["trash"], ".kscene", lambda name: str(name))
+            if trashed
+            else sample_file
+        )
+        library_trash_summary = {
+            "trashed_count": len(trashed),
+            "restored_name": trashed[0]["name"] if trashed else None,
+            "restored_ok": restored_path.is_file(),
+        }
 
     report: dict[str, object] = {
         "engine_version": KEYSTONE_VERSION,
@@ -285,6 +341,26 @@ def build_testbed_report(game: Any) -> dict[str, object]:
             "rank": sim.rank,
             "gold": sim.gold_collected,
         },
+        "blend_space_2d": blend_2d_report,
+        "camera_pose_blend": game.camera_blend_state(),
+        "path_smoothing": {
+            "found": sample_route.found,
+            "raw_steps": max(0, len(sample_route.path) - 1),
+            "smoothed_steps": max(0, len(smoothed_route) - 1),
+            "los_verified": los_verified,
+        },
+        "ui_widgets_and_images": {
+            "quads": len(ui_canvas.quads),
+            "images": len(ui_canvas.images),
+            "labels": len(ui_canvas.text_elements),
+            "has_emblem": len(ui_canvas.images) > 0,
+        },
+        "component_codec": {
+            "registered": sorted(validated_types or ()),
+            "bob_roundtrip_ok": isinstance(bob_rt, RelicBobComponent),
+            "pulse_roundtrip_ok": isinstance(pulse_rt, BeaconPulseComponent),
+        },
+        "library_trash": library_trash_summary,
     }
     report["sources"] = sorted(report.keys())
     return report

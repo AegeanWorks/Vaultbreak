@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "kind": "headless",
-  "has_ui": false,
+  "kind": "game",
+  "has_ui": true,
   "commands": {
     "inventory": "python inventory.py",
     "scripted": "python demo.py --scripted"
@@ -19,9 +19,9 @@
     "file": ".aikit/evidence.json"
   },
   "screenshots": {
-    "dir": "assets/screenshots",
-    "before": "",
-    "after": ""
+    "dir": "evidence",
+    "before": "evidence/vaultbreak-intro.png",
+    "after": "evidence/vaultbreak-victory.png"
   },
   "hooks": {
     "layout_map": ".aikit/layout-map.json",

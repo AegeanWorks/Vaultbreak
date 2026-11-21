@@ -4,8 +4,8 @@
     "assets/vault_tile.png",
     "assets/vault_guardian.gltf"
   ],
-  "description": "3D stealth relic heist and live Keystone Engine testbed: 3 floors, vision cones, lasers, glTF/skinning, BlendSpace1D, RootMotion, and replays.",
-  "game": "vaultbreak.game:VaultBreakGame",
+  "description": "3D stealth relic heist and live Keystone Engine testbed: 5 floors, FloorPalette moods, BlendSpace1D/2D, CameraPose.blend, widgets+image HUD, EMP/smoke orbs, glTF/skinning, RootMotion, and replays.",
+  "game": "vaultbreak.game:VaultBreakGameLive",
   "name": "vaultbreak",
   "schema": 2,
   "startup_scene": null

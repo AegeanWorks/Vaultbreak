@@ -20,7 +20,7 @@
     "simulate": "python play.py --simulate --frames 180",
     "determinism": "python play.py --verify-determinism --frames 180",
     "validate": "python play.py --project . --validate-project",
-    "replay": "python play.py --replay evidence/bot_escape_replay.json --expect-hash a926d8eaa8537297685fe550d587ce9b"
+    "replay": "python play.py --replay evidence/bot_escape_replay.json --expect-hash 06d60c4527c9009b5e51bacbc0c3c7a3"
   },
   "ui_required": true,
   "map_coverage": "skip",

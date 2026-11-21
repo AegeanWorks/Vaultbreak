@@ -1,6 +1,6 @@
 # Aegean Commercial License (ACL-1.0) & Licensing Tiers 💼
 
-> **Licensing model**: AegeanWorks software is free for personal use under the **Aegean License 1.1 (AL-1.1)** in [LICENSE](LICENSE). Every commercial or organizational use needs the paid **Aegean Commercial License 1.0 (ACL-1.0)**. A project may later move to the **Restricted** tier, after which it is no longer distributed. AegeanWorks makes no new release under AGPL-3.0.
+> **Licensing model**: AegeanWorks software is free for personal use under the **Aegean Game License 1.1 (AGL-1.1)** in [LICENSE](LICENSE) (which incorporates AL-1.1 plus the game terms). Every commercial or organizational use needs the paid **Aegean Commercial License 1.0 (ACL-1.0)**. A project may later move to the **Restricted** tier, after which it is no longer distributed. AegeanWorks makes no new release under AGPL-3.0.
 
 ---
 
@@ -8,7 +8,7 @@
 
 | Tier | Who it is for | Terms | Cost |
 |---|---|---|---|
-| **Personal** (default) | One individual, for their own private, non-commercial use: learning, coursework, hobby projects, personal research | [AL-1.1](LICENSE) | **Free** |
+| **Personal** (default) | One individual, for their own private, non-commercial use: learning, coursework, hobby projects, personal research | [AGL-1.1](LICENSE) | **Free** |
 | **Commercial** | Companies and every other organization (non-profits included), freelancers, employees at work, and anything sold, hosted or offered to others | ACL-1.0, evidenced by a License Grant Certificate | **Paid, quoted**; one free 28-day non-production evaluation per company group first (AL-1.1 Section 4.3) |
 | **Restricted** | Projects withdrawn from distribution | All Rights Reserved notice from a recorded cutoff commit | Not offered publicly |
 

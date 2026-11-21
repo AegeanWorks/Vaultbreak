@@ -24,7 +24,17 @@ from pathlib import Path
 
 GAME_DIR = Path(__file__).resolve().parent
 KEYSTONE_DIR = GAME_DIR.parent / "keystone"
-GAME_SPEC = "vaultbreak.game:VaultBreakGame"
+GAME_SPEC = "vaultbreak.game:VaultBreakGameLive"
+# Headless proofs run frames to completion; they must not write the real
+# player profile, so use the non-persisting class for those commands.
+PROOF_GAME_SPEC = "vaultbreak.game:VaultBreakGame"
+PROOF_FLAGS = (
+    "--replay",
+    "--verify-determinism",
+    "--simulate",
+    "--playtest",
+    "--headless",
+)
 
 
 def build_argv(extra: list[str]) -> list[str]:
@@ -32,11 +42,21 @@ def build_argv(extra: list[str]) -> list[str]:
     if extra and extra[0] == "schema":
         return list(extra)
     if any(
-        arg in ("--game", "--project", "--version")
+        arg in ("--game", "--version", "--new")
         or arg.startswith("--game=")
-        or arg.startswith("--project=")
+        or arg.startswith("--new=")
         for arg in extra
     ):
+        return list(extra)
+    # A proof command always uses the non-persisting game, even alongside
+    # --project (whose manifest game persists and would corrupt real stats).
+    if any(
+        arg == flag or arg.startswith(f"{flag}=")
+        for arg in extra
+        for flag in PROOF_FLAGS
+    ):
+        return ["--game", PROOF_GAME_SPEC, *extra]
+    if any(arg == "--project" or arg.startswith("--project=") for arg in extra):
         return list(extra)
     return ["--game", GAME_SPEC, *extra]
 

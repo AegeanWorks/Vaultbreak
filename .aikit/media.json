@@ -2,8 +2,8 @@
   "schema": 1,
   "name": "vaultbreak",
   "repo": "Vaultbreak",
-  "has_ui": false,
-  "ui_kind": "library",
+  "has_ui": true,
+  "ui_kind": "game",
   "palette": [
     "#120f07",
     "#2b3012",
@@ -15,17 +15,31 @@
   "assets": {
     "logo": {
       "path": "assets/logo.svg",
-      "status": "pending_review",
+      "status": "approved",
       "commit": "",
       "generated_at": "2026-11-20T22:05:28",
-      "review": null
+      "review": {
+        "status": "approved",
+        "reviewer": "agent:opencode:1",
+        "method": "structural",
+        "notes": "Structural review: valid SVG, project-specific 'Vaultbreak logo' title/desc, terminal motif and AGL palette, 512x512.",
+        "score": null,
+        "reviewed_at": "2026-11-21T22:12:36"
+      }
     },
     "social_preview": {
       "path": "assets/social-preview.svg",
-      "status": "pending_review",
+      "status": "approved",
       "commit": "",
       "generated_at": "2026-11-20T22:05:28",
-      "review": null
+      "review": {
+        "status": "approved",
+        "reviewer": "agent:opencode:1",
+        "method": "structural",
+        "notes": "Structural review: valid 1280x640 SVG, project-specific complex gameplay description, no template placeholders (A NavAgent/LIBRARY/truncation removed).",
+        "score": null,
+        "reviewed_at": "2026-11-21T22:12:36"
+      }
     }
   },
   "screenshots": []

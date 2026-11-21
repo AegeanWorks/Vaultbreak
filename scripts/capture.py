@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture deterministic headless VaultBreak v3 screenshots, replay log, and WAV loops."""
+"""Capture deterministic headless VaultBreak v4 screenshots, replay log, and WAV loops."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def capture_shot(
 ) -> None:
     """Drive VaultBreak headlessly and capture one PNG + optional JSON report."""
     skip_intro = mode != "intro"
-    floor = 4 if mode == "floor4" else 1
+    floor = 5 if mode == "floor5" else (4 if mode == "floor4" else 1)
     game = VaultBreakGame(seed=seed, floor=floor, skip_intro=skip_intro, persist=False)
     engine = Engine(game, width=width, height=height, visible=False, ui=True)
     try:
@@ -130,7 +130,7 @@ def capture_shot(
                 raise RuntimeError(f"HeistBot did not escape in victory capture: {game.sim.outcome!r}")
             game.update(FIXED_STEP, ActionState())
         elif mode == "floor4":
-            for _ in range(30):
+            for _ in range(30 if frames is None else max(0, frames)):
                 game.update(FIXED_STEP, ActionState())
             tp = game.sim.level.world_center(
                 game.sim.level.terminal_cell, PLAYER_HALF.y + game.sim.controller.skin
@@ -148,13 +148,36 @@ def capture_shot(
             )
             game.particles.burst("decoy", 16, origin=game.sim.smoke_cloud.center)
             game.update(FIXED_STEP, ActionState())
+        elif mode == "floor5":
+            for _ in range(30 if frames is None else max(0, frames)):
+                game.update(FIXED_STEP, ActionState())
+            tp = game.sim.level.world_center(
+                game.sim.level.terminal_cell, PLAYER_HALF.y + game.sim.controller.skin
+            )
+            game.sim.player = CharacterBody(
+                position=Vec3(tp.x, tp.y, tp.z + 2.2),
+                half_extents=PLAYER_HALF,
+                on_ground=True,
+            )
+            game.sim.player_yaw = 0.0
+            game.sim.player_pitch = -0.12
+            game.sim.crouching = True
+            game.sim.smoke_cloud = SmokeCloudState(
+                center=Vec3(tp.x - 1.6, 1.0, tp.z - 0.9), radius=3.2, timer=3.8
+            )
+            game.particles.burst("decoy", 16, origin=game.sim.smoke_cloud.center)
+            game.update(FIXED_STEP, ActionState())
         elif mode == "tactical":
             bot = HeistBot()
-            for _ in range(90):
+            for _ in range(90 if frames is None else max(0, frames)):
                 if game.sim.outcome != "active":
                     break
                 game.update(FIXED_STEP, bot.next_action(game.sim))
             game.update(FIXED_STEP, ActionState(pressed=frozenset({"tactical_cam"})))
+            # The tactical view needs enough frames to finish the camera blend
+            # (~21 frames) regardless of a short --frames override.
+            for _ in range(28):
+                game.update(FIXED_STEP, ActionState())
         else:
             raise ValueError(f"unknown capture mode: {mode!r}")
 
@@ -166,8 +189,15 @@ def capture_shot(
         engine.close()
 
 
-def capture_all_evidence(evidence_dir: Path | None = None) -> list[Path]:
-    """Generate the standard VaultBreak v3 evidence suite under ``evidence/``."""
+def capture_all_evidence(
+    evidence_dir: Path | None = None,
+    *,
+    width: int = 960,
+    height: int = 540,
+    seed: int = 42,
+    frames: int | None = None,
+) -> list[Path]:
+    """Generate the standard VaultBreak v4 evidence suite under ``evidence/``."""
     target_dir = evidence_dir if evidence_dir is not None else PROJECT_DIR / "evidence"
     specs = (
         ("intro", "vaultbreak-intro"),
@@ -175,18 +205,22 @@ def capture_all_evidence(evidence_dir: Path | None = None) -> list[Path]:
         ("sanctum", "vaultbreak-sanctum-open"),
         ("victory", "vaultbreak-victory"),
         ("floor4", "vaultbreak-floor4-core"),
+        ("floor5", "vaultbreak-floor5-apex"),
         ("tactical", "vaultbreak-tactical-cam"),
     )
     written: list[Path] = []
     for mode, stem in specs:
         png = target_dir / f"{stem}.png"
         rep = target_dir / f"{stem}.json"
-        capture_shot(mode, png, rep)
+        capture_shot(
+            mode, png, rep,
+            width=width, height=height, seed=seed, frames=frames,
+        )
         written.append(png)
         written.append(rep)
-    written.append(export_bot_replay(target_dir / "bot_escape_replay.json", seed=42))
-    written.append(render_soundtrack(target_dir / "vaultbreak-theme.wav", seed=42))
-    written.append(render_alert_soundtrack(target_dir / "vaultbreak-alert.wav", seed=42))
+    written.append(export_bot_replay(target_dir / "bot_escape_replay.json", seed=seed))
+    written.append(render_soundtrack(target_dir / "vaultbreak-theme.wav", seed=seed))
+    written.append(render_alert_soundtrack(target_dir / "vaultbreak-alert.wav", seed=seed))
     return written
 
 
@@ -194,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--mode",
-        choices=("all", "intro", "gameplay", "sanctum", "victory", "floor4", "tactical"),
+        choices=("all", "intro", "gameplay", "sanctum", "victory", "floor4", "floor5", "tactical"),
         default="all",
         help="which evidence scenario to capture",
     )
@@ -206,10 +240,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=int, default=540, help="capture height")
     args = parser.parse_args(argv)
 
+    if args.mode == "all" and args.report is not None:
+        parser.error("--report is only meaningful for a single --mode")
+
     if args.mode == "all":
-        written = capture_all_evidence()
-        for path in written:
-            print(path.relative_to(PROJECT_DIR).as_posix())
+        written = capture_all_evidence(
+            evidence_dir=args.out,
+            width=args.width,
+            height=args.height,
+            seed=args.seed,
+            frames=args.frames,
+        )
+        for path in written or ():
+            try:
+                print(path.relative_to(PROJECT_DIR).as_posix())
+            except ValueError:
+                print(path.as_posix())
         return 0
 
     out = args.out or (PROJECT_DIR / "evidence" / f"vaultbreak-{args.mode}.png")

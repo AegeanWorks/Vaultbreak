@@ -20,13 +20,19 @@ def _parse_seed(argv: list[str]) -> int | None:
     if "--scripted" not in argv:
         return None
     seed = 0
-    if "--seed" in argv:
-        index = argv.index("--seed")
+    for index, arg in enumerate(argv):
+        if arg == "--seed":
+            token = argv[index + 1] if index + 1 < len(argv) else None
+        elif arg.startswith("--seed="):
+            token = arg.split("=", 1)[1]
+        else:
+            continue
         try:
-            seed = int(argv[index + 1])
-        except (IndexError, ValueError):
+            seed = int(token)
+        except (TypeError, ValueError):
             print("Usage: python demo.py --scripted [--seed N]")
             sys.exit(2)
+        break
     return seed
 
 
@@ -57,5 +63,5 @@ if __name__ == "__main__":
     print(f"WORLD-DELTA: crouching=False->{sim.crouching}")
     print(f"WORLD-DELTA: secret_opened=False->{sim.level.secret_opened}")
     print(f"WORLD-DELTA: outcome=active->{sim.outcome}")
-    print(f"WORLD-DELTA: rank=NONE->{sim.rank}")
+    print(f"WORLD-DELTA: rank=-->{sim.rank}")
     print("OK: scripted drive complete")

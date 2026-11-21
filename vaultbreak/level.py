@@ -16,7 +16,7 @@ TILE_SIZE = 2.0
 WALL_HEIGHT = 3.2
 MAP_ORIGIN = Vec3(0.0, 0.0, 0.0)
 RELIC_NAMES = ("Golden Idol", "Azure Prism", "Crimson Core")
-MAX_FLOOR = 4
+MAX_FLOOR = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +117,17 @@ def platform_pose_and_velocity(spec: MovingPlatformSpec, sim_time: float) -> tup
 
 
 @dataclass(frozen=True, slots=True)
+class FloorPalette:
+    """Atmosphere palette, fog, exposure, and accent mood for one vault floor."""
+
+    background: Vec3
+    sky: Vec3
+    fog_density: float
+    exposure: float
+    accent_color: Vec3
+
+
+@dataclass(frozen=True, slots=True)
 class _FloorSpec:
     floor: int
     name: str
@@ -131,6 +142,8 @@ class _FloorSpec:
     platform: MovingPlatformSpec
     floor_color: Vec3
     wall_color: Vec3
+    par_time: float
+    palette: FloorPalette
 
 
 _FLOOR_SPECS: dict[int, _FloorSpec] = {
@@ -175,6 +188,14 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
         ),
         floor_color=Vec3(0.14, 0.16, 0.21),
         wall_color=Vec3(0.32, 0.36, 0.44),
+        par_time=35.0,
+        palette=FloorPalette(
+            background=Vec3(0.05, 0.07, 0.11),
+            sky=Vec3(0.06, 0.09, 0.16),
+            fog_density=0.008,
+            exposure=1.18,
+            accent_color=Vec3(0.30, 0.92, 0.98),
+        ),
     ),
     2: _FloorSpec(
         floor=2,
@@ -219,6 +240,14 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
         ),
         floor_color=Vec3(0.13, 0.17, 0.22),
         wall_color=Vec3(0.28, 0.36, 0.46),
+        par_time=45.0,
+        palette=FloorPalette(
+            background=Vec3(0.04, 0.08, 0.12),
+            sky=Vec3(0.05, 0.11, 0.17),
+            fog_density=0.009,
+            exposure=1.20,
+            accent_color=Vec3(0.24, 0.96, 0.84),
+        ),
     ),
     3: _FloorSpec(
         floor=3,
@@ -264,6 +293,14 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
         ),
         floor_color=Vec3(0.11, 0.12, 0.17),
         wall_color=Vec3(0.24, 0.22, 0.34),
+        par_time=55.0,
+        palette=FloorPalette(
+            background=Vec3(0.07, 0.05, 0.07),
+            sky=Vec3(0.11, 0.07, 0.09),
+            fog_density=0.011,
+            exposure=1.16,
+            accent_color=Vec3(0.98, 0.56, 0.24),
+        ),
     ),
     4: _FloorSpec(
         floor=4,
@@ -310,6 +347,68 @@ _FLOOR_SPECS: dict[int, _FloorSpec] = {
         ),
         floor_color=Vec3(0.10, 0.13, 0.19),
         wall_color=Vec3(0.30, 0.25, 0.38),
+        par_time=60.0,
+        palette=FloorPalette(
+            background=Vec3(0.05, 0.06, 0.12),
+            sky=Vec3(0.08, 0.09, 0.18),
+            fog_density=0.010,
+            exposure=1.20,
+            accent_color=Vec3(0.34, 0.96, 0.62),
+        ),
+    ),
+    5: _FloorSpec(
+        floor=5,
+        name="Aether Vault Apex",
+        layout=(
+            "################",
+            "#0...#....#...1#",
+            "#..#.#.2..#.#..#",
+            "#....#....#....#",
+            "#..#####G####..#",
+            "#..A.........S.#",
+            "#.##..#..#..##.#",
+            "#.....#D.#.....#",
+            "#..#........#..#",
+            "#..............#",
+            "#E.P...........#",
+            "################",
+        ),
+        patrol_routes=(
+            ((1, 5), (5, 5), (5, 7), (1, 7)),
+            ((4, 8), (11, 8), (11, 9), (4, 9)),
+            ((10, 5), (14, 5), (14, 7), (10, 7)),
+        ),
+        gold_cells=((4, 1), (11, 1), (7, 6), (1, 8), (14, 10)),
+        laser_specs=(
+            ((1, 4), "x", 2.0, 2.0, 0.0),
+            ((14, 4), "x", 2.0, 2.0, 0.7),
+            ((7, 8), "z", 1.9, 2.1, 1.3),
+            ((10, 8), "z", 2.0, 2.0, 0.4),
+        ),
+        arch_cells=((1, 4), (8, 4), (14, 4)),
+        terminal_cell=(11, 7),
+        secret_wall_cell=(5, 2),
+        cameras=(
+            SecurityCameraSpec("cam_west", (4, 4), math.pi, sweep_rad=0.72, sweep_speed=0.95),
+            SecurityCameraSpec("cam_center", (7, 4), math.pi, sweep_rad=0.68, sweep_speed=1.05),
+            SecurityCameraSpec("cam_east", (11, 4), math.pi, sweep_rad=0.72, sweep_speed=1.0),
+        ),
+        platform=MovingPlatformSpec(
+            "apex_shuttle",
+            Vec3(9.0, 0.12, 19.0),
+            Vec3(23.0, 0.12, 19.0),
+            period=5.2,
+        ),
+        floor_color=Vec3(0.15, 0.13, 0.24),
+        wall_color=Vec3(0.36, 0.30, 0.50),
+        par_time=65.0,
+        palette=FloorPalette(
+            background=Vec3(0.07, 0.05, 0.13),
+            sky=Vec3(0.11, 0.07, 0.20),
+            fog_density=0.009,
+            exposure=1.22,
+            accent_color=Vec3(0.82, 0.56, 1.0),
+        ),
     ),
 }
 
@@ -361,6 +460,8 @@ class VaultLevel:
     cameras: tuple[SecurityCameraSpec, ...]
     platform: MovingPlatformSpec
     patrol_routes: tuple[tuple[Cell, ...], ...]
+    par_time: float
+    palette: FloorPalette
     nav_grid_locked: NavGrid
     nav_grid_open: NavGrid
 
@@ -439,7 +540,7 @@ class VaultLevel:
 
 
 def build_vault_level(floor: int = 1) -> VaultLevel:
-    """Parse floor ``1..4`` into a validated ``VaultLevel``."""
+    """Parse floor ``1..5`` into a validated ``VaultLevel``."""
     if isinstance(floor, bool) or not isinstance(floor, int) or floor not in _FLOOR_SPECS:
         raise KeystoneError(
             f"invalid VaultBreak floor {floor!r}",
@@ -451,19 +552,36 @@ def build_vault_level(floor: int = 1) -> VaultLevel:
     width = len(layout[0])
     solid: set[Cell] = set()
     markers: dict[str, Cell] = {}
+    known_tokens = frozenset("PESADG012")
     for y, row in enumerate(layout):
         if len(row) != width:
-            raise ValueError(f"floor {floor} row {y} length {len(row)} != {width}")
+            raise KeystoneError(
+                f"floor {floor} row {y} length {len(row)} != {width}",
+                "make every layout row the same width",
+            )
         for x, ch in enumerate(row):
             cell = (x, y)
             if ch == "#":
                 solid.add(cell)
             elif ch != ".":
+                if ch not in known_tokens:
+                    raise KeystoneError(
+                        f"floor {floor} unknown layout token {ch!r} at {cell}",
+                        f"use one of {''.join(sorted(known_tokens))}, '.' or '#'",
+                    )
+                if ch in markers:
+                    raise KeystoneError(
+                        f"floor {floor} duplicate layout marker {ch!r} at {cell}",
+                        "each marker token must appear exactly once per floor",
+                    )
                 markers[ch] = cell
 
-    for token in ("P", "E", "S", "A", "D", "G", "0", "1", "2"):
+    for token in sorted(known_tokens):
         if token not in markers:
-            raise ValueError(f"floor {floor} missing required marker {token!r}")
+            raise KeystoneError(
+                f"floor {floor} missing required marker {token!r}",
+                "add the marker to the floor layout",
+            )
 
     tilemap = TileMap(
         width=width,
@@ -475,6 +593,105 @@ def build_vault_level(floor: int = 1) -> VaultLevel:
         wall_color=spec.wall_color,
         wall_height=WALL_HEIGHT,
     )
+    def require_open(cell: Cell, label: str) -> None:
+        if cell in solid or not (0 <= cell[0] < width and 0 <= cell[1] < height):
+            raise KeystoneError(
+                f"floor {floor} {label} cell {cell} is out of bounds or solid",
+                "place the objective on an open layout cell",
+            )
+
+    require_open(spec.terminal_cell, "terminal")
+    for gold_cell in spec.gold_cells:
+        require_open(gold_cell, "gold cache")
+    for route in spec.patrol_routes:
+        if not route:
+            raise KeystoneError(
+                f"floor {floor} has an empty patrol route",
+                "give each patrol route at least one open cell",
+            )
+        for patrol_cell in route:
+            require_open(patrol_cell, "patrol route")
+    for laser_cell, axis, _on, _off, _phase in spec.laser_specs:
+        require_open(laser_cell, "laser")
+        if axis not in ("x", "z"):
+            raise KeystoneError(
+                f"floor {floor} laser at {laser_cell} has invalid axis {axis!r}",
+                "use 'x' or 'z' for the laser axis",
+            )
+    for arch_cell in spec.arch_cells:
+        require_open(arch_cell, "archway")
+    secret = spec.secret_wall_cell
+    if not (0 <= secret[0] < width and 0 <= secret[1] < height) or secret not in solid:
+        raise KeystoneError(
+            f"floor {floor} secret wall cell {secret} is not a solid wall",
+            "point the secret wall at a '#' layout cell",
+        )
+    for cam in spec.cameras:
+        if not (0 <= cam.cell[0] < width and 0 <= cam.cell[1] < height):
+            raise KeystoneError(
+                f"floor {floor} camera {cam.name} cell {cam.cell} is out of bounds",
+                "place the camera on a cell inside the layout",
+            )
+        if cam.cell not in solid:
+            raise KeystoneError(
+                f"floor {floor} camera {cam.name} cell {cam.cell} is not a wall",
+                "mount the camera on a '#' layout cell",
+            )
+        if (
+            not math.isfinite(cam.sight_range)
+            or cam.sight_range <= 0.0
+            or not math.isfinite(cam.sweep_rad)
+            or cam.sweep_rad < 0.0
+            or not math.isfinite(cam.sweep_speed)
+            or not math.isfinite(cam.base_yaw)
+        ):
+            raise KeystoneError(
+                f"floor {floor} camera {cam.name} has invalid sensing parameters",
+                "sight_range must be positive and finite; sweep_rad and base_yaw finite; sweep_speed finite",
+            )
+    span_x = width * TILE_SIZE
+    span_z = height * TILE_SIZE
+    for point in (spec.platform.start, spec.platform.end):
+        if not (0.0 <= point.x <= span_x and 0.0 <= point.z <= span_z):
+            raise KeystoneError(
+                f"floor {floor} platform point {point} is outside the map",
+                "keep both platform endpoints inside the layout bounds",
+            )
+        pcell = (
+            int(math.floor(point.x / TILE_SIZE)),
+            int(math.floor(point.z / TILE_SIZE)),
+        )
+        if tilemap.is_solid(pcell):
+            raise KeystoneError(
+                f"floor {floor} platform point {point} is embedded in a wall",
+                "place both platform endpoints on open cells",
+            )
+    if not math.isfinite(spec.par_time) or spec.par_time <= 0.0:
+        raise KeystoneError(
+            f"floor {floor} par time must be finite and positive",
+            "set par_time to a positive finite number of seconds",
+        )
+    if (
+        not math.isfinite(spec.platform.period)
+        or spec.platform.period <= 0.0
+    ):
+        raise KeystoneError(
+            f"floor {floor} platform period must be finite and positive",
+            "set a positive finite period for the moving shuttle",
+        )
+    for laser_cell, _axis, on_dur, off_dur, phase in spec.laser_specs:
+        if (
+            not math.isfinite(on_dur)
+            or not math.isfinite(off_dur)
+            or not math.isfinite(phase)
+            or on_dur <= 0.0
+            or off_dur <= 0.0
+        ):
+            raise KeystoneError(
+                f"floor {floor} laser at {laser_cell} has invalid timing",
+                "on/off durations must be positive and finite; phase must be finite",
+            )
+
     wall_boxes = tilemap.colliders()
     span_x = width * TILE_SIZE
     span_z = height * TILE_SIZE
@@ -565,6 +782,8 @@ def build_vault_level(floor: int = 1) -> VaultLevel:
         cameras=spec.cameras,
         platform=spec.platform,
         patrol_routes=spec.patrol_routes,
+        par_time=spec.par_time,
+        palette=spec.palette,
         nav_grid_locked=nav_grid_locked,
         nav_grid_open=nav_grid_open,
     )

@@ -32,3 +32,10 @@ contract, a dependency, a data format or the architecture; IDs are consecutive a
 - **Context**: v2 revealed that Engine caches build_scene() once and leaves untapped Keystone subsystems (platform_velocity, sphere physics, TileMap.with_cell, scene_from_dict, InputMap contexts, AnimationStateMachine.take_events)
 - **Decision**: Mutate Engine's existing Scene in-place on reset/floor swap, add Floor 4, security cameras, hackable terminal + TileMap.with_cell secret passage, EMP/smoke sphere physics, moving platform carry, crouch, tactical cam, and expand testbed_report() to 37 sources
 - **Consequences**: Live play supports seamless 4-floor resets without Engine modifications, binds within 30 GLContext._KEYS (q/5/6), and upgrades profiles to v4
+
+### ADR-004: VaultBreak v4 Floor 5, BlendSpace2D, CameraPose blending, widget/image HUD, and cached resets
+- **Date**: 2026-11-21
+- **Status**: Accepted
+- **Context**: v3 left BlendSpace2D, CameraPose.blend, ui.widgets, Canvas.image, component_codec, library_trash, cross-process determinism, and web editor APIs untested, and reloaded disk assets on every in-place reset.
+- **Decision**: Add Floor 5 (Aether Vault Apex) with per-floor FloorPalette atmosphere and par-time/stealth bonuses, wire BlendSpace2D on sentinel alert state alongside BlendSpace1D patrol, add CameraPose.blend transitions, cache shared asset kit across resets, adopt widgets + Canvas.image HUD emblem, add BeaconPulseComponent, upgrade profile to v5, and expand testbed_report() to 43 sources.
+- **Consequences**: Higher gameplay visual variety and faster resets; bot_escape_replay.json hash updates to reflect par/unseen scoring fields.

@@ -4,12 +4,12 @@
     "drawn": 6,
     "enabled": true
   },
-  "hash": "afb1c995c03ca3e26763ab1a45307118",
+  "hash": "45539d0e405597d9b588eade6baeee52",
   "image": {
     "height": 540,
     "path": "C:/Users/Yunus-Emre/Desktop/portable_agent_kit/projects/vaultbreak/evidence/vaultbreak-intro.png",
-    "png_sha256": "499a38c6cb5a01b45898039dd5bce5db3b7056f3b46d2c65edea33f9ee94a780",
-    "rgba_sha256": "f50c02a30fc78f8ba49e5ff9692a9ecc54e37b4a7b5a0e2d8ab03ae3ed03a1f5",
+    "png_sha256": "5dd8860a66d4f9928c0fbe23645cd98c23bd2653a25ee8de3ac6fd8bd9a485da",
+    "rgba_sha256": "d90a601aa995071fec1801d7eaed94e2cbc509f0819bf04caa4bbf07fcef7dab",
     "width": 960
   },
   "scene": {
@@ -853,7 +853,9 @@
           0.0,
           540.0
         ],
-        "components": [],
+        "components": [
+          "BeaconPulseComponent"
+        ],
         "id": "extraction_ring",
         "layer": "default",
         "material": {
@@ -3103,11 +3105,11 @@
       959,
       539
     ],
-    "content_pixels": 265708,
-    "content_ratio": 0.5126,
+    "content_pixels": 267157,
+    "content_ratio": 0.5153,
     "dominant_colors": [
       {
-        "pixels": 141115,
+        "pixels": 141270,
         "rgb": [
           8,
           8,
@@ -3115,7 +3117,7 @@
         ]
       },
       {
-        "pixels": 85405,
+        "pixels": 84206,
         "rgb": [
           8,
           24,
@@ -3123,7 +3125,7 @@
         ]
       },
       {
-        "pixels": 80466,
+        "pixels": 80144,
         "rgb": [
           8,
           24,
@@ -3131,7 +3133,7 @@
         ]
       },
       {
-        "pixels": 33232,
+        "pixels": 36928,
         "rgb": [
           24,
           40,
@@ -3139,7 +3141,7 @@
         ]
       },
       {
-        "pixels": 21423,
+        "pixels": 22049,
         "rgb": [
           24,
           24,
@@ -3162,7 +3164,7 @@
         34.16,
         33.24,
         24.41,
-        26.46,
+        31.22,
         29.06,
         29.83,
         51.12,
@@ -3171,8 +3173,8 @@
       [
         42.43,
         34.74,
-        22.42,
-        22.51,
+        22.73,
+        27.52,
         22.52,
         28.33,
         46.35,
@@ -3192,7 +3194,7 @@
         12.17,
         11.07,
         15.34,
-        22.24,
+        22.22,
         57.61,
         30.26,
         37.01,
@@ -3202,38 +3204,38 @@
         20.69,
         7.8,
         26.77,
-        27.64,
+        27.6,
         99.36,
-        36.78,
-        10.89,
+        36.45,
+        10.88,
         54.38
       ],
       [
         43.17,
-        11.79,
+        11.78,
         12.75,
         26.54,
         93.24,
-        48.98,
-        63.12,
-        99.9
+        48.67,
+        69.7,
+        103.92
       ],
       [
-        35.62,
-        32.05,
+        35.6,
+        32.04,
         31.48,
         33.96,
         40.68,
-        25.71,
-        27.86,
+        25.63,
+        27.73,
         58.31
       ]
     ],
-    "mean_luma": 33.84,
+    "mean_luma": 34.15,
     "mean_rgb": [
-      31.12,
-      32.94,
-      50.69
+      31.29,
+      33.3,
+      50.95
     ]
   },
   "ui": {
@@ -3274,6 +3276,18 @@
         "text": "STEALTH HIDDEN",
         "x": 24,
         "y": 134
+      },
+      {
+        "color": [
+          0.05,
+          0.06,
+          0.08,
+          1.0
+        ],
+        "scale": 1,
+        "text": "STAND",
+        "x": 393,
+        "y": 153
       },
       {
         "color": [
@@ -3331,8 +3345,8 @@
           1.0
         ],
         "scale": 2,
-        "text": "0.0S",
-        "x": 890,
+        "text": "0.0S / PAR 35S",
+        "x": 770,
         "y": 444
       },
       {

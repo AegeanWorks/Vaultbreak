@@ -6,6 +6,8 @@ from keystone.audio import AudioClip, Mixer, noise, sine, square
 from keystone.audio_spatial import SoundSource, spatial_mix, spatial_report
 from keystone.math3d import Vec3
 
+from collections.abc import Callable
+
 from vaultbreak.sim import VaultSim
 
 
@@ -18,6 +20,10 @@ class VaultAudio:
         self.mixer.set_bus("alert", 0.95)
         self.mixer.set_bus("ambient", 0.45)
         self.music_enabled = True
+        self.music_timer = 0.0
+        self.music_alert = False
+        self.music_clips: dict[str, AudioClip] = {}
+        self.music_factories: dict[str, Callable[[], AudioClip]] = {}
 
         self.clips: dict[str, AudioClip] = {
             "pickup": sine(880.0, 0.14, name="pickup"),
@@ -84,11 +90,47 @@ class VaultAudio:
         elif event == "captured":
             self.mixer.play(self.clips["captured"], bus="alert", gain=1.0, pitch=0.8)
 
+    def set_music_factories(
+        self, theme: Callable[[], AudioClip], alert: Callable[[], AudioClip]
+    ) -> None:
+        """Inject lazy soundtrack builders (keeps audio independent of music)."""
+        self.music_factories = {"theme": theme, "alert": alert}
+
+    def update_music(self, sim: VaultSim, dt: float) -> None:
+        """Schedule the adaptive theme/alert loop when music is enabled."""
+        if not self.music_enabled:
+            self.music_timer = 0.0
+            return
+        alerting = sim.alert_level >= 1.5 or sim.camera_suspicion >= 1.0
+        if alerting != self.music_alert:
+            self.music_alert = alerting
+            self.music_timer = 0.0
+        name = "alert" if alerting else "theme"
+        if name not in self.music_clips:
+            factory = self.music_factories.get(name)
+            if factory is None:
+                return
+            self.music_clips[name] = factory()
+        clip = self.music_clips[name]
+        duration = len(clip.samples) / clip.sample_rate
+        self.music_timer += dt
+        if duration > 0.0 and self.music_timer >= duration:
+            self.music_timer -= duration
+        # The mixer is cleared every frame, so the soundtrack must be
+        # re-scheduled each frame to stay audible. It is already rendered and
+        # gained, so play it on the neutral master bus at unity.
+        self.mixer.play(clip, bus="master", gain=1.0)
+
     def build_spatial_sources(self, sim: VaultSim) -> list[SoundSource]:
         """Build 3D SoundSource entries for active sentinels and decoy pings."""
         sources: list[SoundSource] = []
         for sentinel in sim.sentinels:
-            chasing = sentinel.state == "chase"
+            # An EMP-stunned guard is incapacitated, not an active threat.
+            if sentinel.stun_timer > 0.0:
+                continue
+            # Match the cone/HUD: a guard still labelled "chase" but whose
+            # alertness has decayed is searching, not actively chasing.
+            chasing = sentinel.alertness >= 1.5
             clip = self.clips["sentinel_chase" if chasing else "sentinel_hum"]
             sources.append(
                 SoundSource(

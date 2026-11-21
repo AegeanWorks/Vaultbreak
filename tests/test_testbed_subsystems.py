@@ -1,14 +1,21 @@
-"""Tests verifying all 37 Keystone subsystems in the VaultBreak v3 testbed."""
+"""Tests verifying all 43 Keystone subsystems in the VaultBreak v4 testbed."""
 
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
+import pytest
 from keystone.agents import AuditTrail, observe
 from keystone.audio import audio_report, read_wav
 from keystone.batch import merge_batches, plan_batches
 from keystone.character import CharacterBody
+from keystone.component_codec import (
+    component_from_dict,
+    component_to_dict,
+    validate_component_types,
+)
 from keystone.content import material_digest, mesh_digest
 from keystone.culling import cull_scene, culling_enabled
 from keystone.gltf import load_gltf
@@ -28,11 +35,16 @@ from keystone.scene_snapshot import restore_scene, scene_from_dict, scene_to_dic
 from keystone.skin import bone_matrices, skin_mesh
 from keystone.tilemap import TileMap
 
-from vaultbreak.anim import build_sentinel_state_machine
+from vaultbreak.anim import (
+    BeaconPulseComponent,
+    RelicBobComponent,
+    build_sentinel_state_machine,
+)
 from vaultbreak.assets import (
     GUARDIAN_GLTF_REL,
     PROJECT_DIR,
     build_relic_material_graph,
+    build_vision_cone_mesh,
     ensure_project_libraries,
     load_project_libraries,
 )
@@ -81,6 +93,12 @@ def test_testbed_report_reflective_coverage_and_determinism() -> None:
         "content_digests",
         "batch_plan",
         "profile",
+        "blend_space_2d",
+        "camera_pose_blend",
+        "path_smoothing",
+        "ui_widgets_and_images",
+        "component_codec",
+        "library_trash",
     }
 
     game_a = VaultBreakGame(seed=42, skip_intro=True, persist=False)
@@ -95,7 +113,7 @@ def test_testbed_report_reflective_coverage_and_determinism() -> None:
     rep_b = game_b.testbed_report()
     assert expected_keys <= set(rep_a.keys())
     assert set(rep_a["sources"]) == set(rep_a.keys()) - {"sources"}
-    assert len(rep_a["sources"]) == 37
+    assert len(rep_a["sources"]) == 43
     assert json.loads(json.dumps(rep_a, sort_keys=True)) == rep_a
     assert rep_a == rep_b
 
@@ -192,6 +210,7 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
     assert loaded.state["floors_cleared"] == []
     assert loaded.state["terminals_hacked"] == 0
     assert loaded.state["emp_uses"] == 0
+    assert loaded.state["par_clears"] == 0
 
     updated = record_run(
         {
@@ -200,13 +219,15 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
             "relics_collected": 3,
             "gold_collected": 200,
             "time": 19.5,
-            "floor": 4,
+            "floor": 5,
             "difficulty": "phantom",
             "rank": "S",
             "times_spotted": 0,
             "hits_taken": 0,
+            "ghost_bonus": 650,
             "terminal_hacked": True,
             "emp_uses": 2,
+            "par_bonus": 250,
         },
         save_path,
     )
@@ -217,9 +238,10 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
     assert updated["total_gold"] == 200
     assert updated["ghost_escapes"] == 1
     assert updated["best_rank"] == "S"
-    assert updated["floors_cleared"] == [4]
+    assert updated["floors_cleared"] == [5]
     assert updated["terminals_hacked"] == 1
     assert updated["emp_uses"] == 2
+    assert updated["par_clears"] == 1
 
     # Corrupt file must be quarantined and safely fall back.
     corrupt_path = tmp_path / "corrupt_profile.json"
@@ -229,18 +251,334 @@ def test_profile_versioned_store_migration_and_quarantine(tmp_path: Path) -> Non
     assert recovered.state["runs"] == 0
 
 
+def test_readme_tree_counts_match_five_floors() -> None:
+    """The tree documentation must not advertise a four-floor game."""
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    assert "4 vault floors" not in text
+    assert "4-floor A*" not in text
+    assert "4-floor stealth" not in text
+
+
+def test_ui_screenshot_hook_points_to_existing_files() -> None:
+    """The UI-compat before/after hook must reference real, distinct PNGs."""
+    comp = json.loads((PROJECT_DIR / ".aikit" / "compat.json").read_text(encoding="utf-8"))
+    shots = comp["screenshots"]
+    before = PROJECT_DIR / shots["before"]
+    after = PROJECT_DIR / shots["after"]
+    assert before.is_file() and after.is_file()
+    assert before.read_bytes() != after.read_bytes()
+
+
+def test_auxiliary_manifests_agree_on_ui_metadata() -> None:
+    """compat/media manifests must match the authoritative project manifest."""
+    aikit_dir = PROJECT_DIR / ".aikit"
+    proj = json.loads((aikit_dir / "project.json").read_text(encoding="utf-8"))
+    comp = json.loads((aikit_dir / "compat.json").read_text(encoding="utf-8"))
+    media = json.loads((aikit_dir / "media.json").read_text(encoding="utf-8"))
+    assert proj["has_ui"] is True and proj["ui_kind"] == "game"
+    assert comp["has_ui"] == proj["has_ui"]
+    assert media["has_ui"] == proj["has_ui"]
+    assert media["ui_kind"] == proj["ui_kind"]
+
+
+def test_social_preview_has_no_template_placeholders() -> None:
+    """The shipped social preview must not carry boilerplate or truncated copy."""
+    text = (PROJECT_DIR / "assets" / "social-preview.svg").read_text(encoding="utf-8")
+    assert "A NavAgent" not in text
+    assert "LIBRARY" not in text
+    assert "…" not in text
+
+
+def test_readme_tactical_context_claim_matches_runtime() -> None:
+    """The README must not claim a context switch the runtime never performs."""
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    assert 'switches `InputMap` to `"tactical"`' not in text
+
+
+def test_asset_manifest_has_no_template_placeholder() -> None:
+    """The asset manifest must contain a real inventory, not an authoring note."""
+    text = (PROJECT_DIR / "ASSETS.md").read_text(encoding="utf-8")
+    assert "Replace with the real inventory" not in text
+
+
+def test_commercial_doc_names_shipped_license() -> None:
+    """COMMERCIAL.md must name the licence actually shipped in LICENSE."""
+    text = (PROJECT_DIR / "COMMERCIAL.md").read_text(encoding="utf-8")
+    assert "AGL-1.1" in text
+    assert "under the **Aegean License 1.1 (AL-1.1)** in [LICENSE]" not in text
+
+
+def test_readme_does_not_claim_tactical_cam_context_switch() -> None:
+    """The docs must not claim Tactical Cam switches an InputMap context."""
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    assert "Tactical Overhead Cam (`InputMap` contexts)" not in text
+    assert '`InputMap` contexts (`"tactical"`)' not in text
+
+
+def test_readme_has_no_phantom_paused_input_context() -> None:
+    """The docs must not advertise a nonexistent 'paused' InputMap context."""
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    assert '`InputMap` contexts (`"tactical"`/`"paused"`)' not in text
+
+
+def test_readme_lists_all_pause_menu_actions() -> None:
+    """The documented P-menu must include every action the game exposes."""
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    menu_line = next(line for line in text.splitlines() if "Pause / open menu" in line)
+    assert "TACTICAL CAM" in menu_line
+
+
+def test_readme_evidence_png_count_matches_tree() -> None:
+    """The documented evidence PNG count must match the shipped files."""
+    import re
+
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    documented = int(
+        re.search(r"evidence/\s*<-\s*(\d+) PNG screenshots", text).group(1)
+    )
+    actual = len(list((PROJECT_DIR / "evidence").glob("*.png")))
+    assert documented == actual
+
+
+def test_committed_guardian_prefab_is_loadable(tmp_path: Path) -> None:
+    """The shipped guardian prefab must resolve its glTF asset references."""
+    from keystone.assets import AssetRegistry
+
+    from vaultbreak.assets import (
+        PROJECT_DIR as VB_DIR,
+        load_project_libraries,
+        register_shared_assets,
+    )
+    from vaultbreak.level import build_vault_level
+
+    registry = AssetRegistry()
+    register_shared_assets(registry, build_vault_level(1), VB_DIR)
+    libs = load_project_libraries(VB_DIR, registry)
+    prefab = libs["prefabs"].load("vault_guardian")
+    assert prefab is not None
+
+
+def test_readme_records_current_profile_and_testbed_counts() -> None:
+    """Docs must match the v5 profile schema and 43-source testbed."""
+    text = (PROJECT_DIR / "README.md").read_text(encoding="utf-8")
+    assert "37 Keystone subsystem sources" not in text
+    assert "v1->v2->v3->v4`" not in text
+    assert "VersionedStore v4" not in text
+    assert "VersionedStore v5" in text
+    assert "43-source" in text
+    assert "4-floor `HeistBot`" not in text
+    assert "5-floor `HeistBot`" in text
+
+
+def test_route_evidence_help_advertises_five_floors(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The CLI help must not understate the supported floor range."""
+    import scripts.route_evidence as route_evidence
+
+    with pytest.raises(SystemExit):
+        route_evidence.main(["--help"])
+    out = capsys.readouterr().out
+    assert "1..5" in out
+    assert "1..3" not in out
+
+
+def test_profile_records_emp_uses_from_snapshot(tmp_path: Path) -> None:
+    """The sim tracks EMP uses; the snapshot must carry them to the profile."""
+    from vaultbreak.sim import VaultSim
+
+    save_path = tmp_path / "emp_uses.json"
+    sim = VaultSim(seed=3)
+    sim.emp_uses = 2
+    sim.outcome = "escaped"
+    state = record_run(sim.snapshot(), save_path)
+    assert state["emp_uses"] == 2
+
+
+def test_profile_ghost_escape_denies_camera_only_sighting(tmp_path: Path) -> None:
+    """Profile ghost parity must include camera sightings, like the sim."""
+    from vaultbreak.sim import VaultSim
+
+    sim = VaultSim(seed=11)
+    for idx in range(3):
+        sim.collect_relic(idx)
+    sim.cameras[0].suspicion = 1.0
+    ext = sim.level.world_center(
+        sim.level.extraction_cell, PLAYER_HALF.y + sim.controller.skin
+    )
+    sim.player = CharacterBody(position=ext, half_extents=PLAYER_HALF, on_ground=True)
+    sim.step(FIXED_STEP, ActionState())
+    snapshot = sim.snapshot()
+    assert snapshot["times_spotted"] == 0
+    assert snapshot["ghost_bonus"] == 250
+    state = record_run(snapshot, tmp_path / "ghost_cam.json")
+    assert state["ghost_escapes"] == 0
+
+
+def test_profile_ghost_escape_requires_unseen_and_unhurt(tmp_path: Path) -> None:
+    """+400 means unseen-but-hurt; only +650 is a flawless ghost run."""
+    state = record_run(
+        {
+            "outcome": "escaped",
+            "ghost_bonus": 400,
+            "hits_taken": 1,
+            "times_spotted": 0,
+        },
+        tmp_path / "hurt_ghost.json",
+    )
+    assert state["ghost_escapes"] == 0
+
+
+def test_profile_ghost_escape_requires_zero_hits(tmp_path: Path) -> None:
+    """Profile ghost parity with the sim's ghost bonus (unseen AND unhurt)."""
+    save_path = tmp_path / "ghost.json"
+    record_run(
+        {"outcome": "escaped", "times_spotted": 0, "hits_taken": 1, "ghost_bonus": 250},
+        save_path,
+    )
+    assert load_profile(save_path).state["ghost_escapes"] == 0
+    record_run(
+        {"outcome": "escaped", "times_spotted": 0, "hits_taken": 0, "ghost_bonus": 650},
+        save_path,
+    )
+    assert load_profile(save_path).state["ghost_escapes"] == 1
+
+
+def test_record_run_surfaces_save_failure(tmp_path: Path) -> None:
+    """A held profile lock must not report a successful but unsaved run."""
+    save_path = tmp_path / "profile.json"
+    save_path.with_name(save_path.name + ".lock").write_text("99999", encoding="utf-8")
+    with pytest.raises(OSError):
+        record_run({"outcome": "escaped", "score": 100}, save_path)
+    assert not save_path.is_file()
+
+
+def test_record_run_does_not_overwrite_future_schema(tmp_path: Path) -> None:
+    """A newer-schema profile must not be destroyed by an older build."""
+    import json
+
+    from vaultbreak.profile import SCHEMA_VERSION, record_run
+
+    save_path = tmp_path / "future.json"
+    payload = {"schema": SCHEMA_VERSION + 1, "data": {"runs": 999}}
+    raw = json.dumps(payload, indent=2)
+    save_path.write_text(raw, encoding="utf-8")
+    with pytest.raises(OSError):
+        record_run({"outcome": "escaped"}, save_path)
+    assert save_path.read_text(encoding="utf-8") == raw
+
+
+def test_profile_survives_non_finite_recent_run_fields(tmp_path: Path) -> None:
+    """A corrupt numeric field must not crash the game on the next run end."""
+    from vaultbreak.profile import SCHEMA_VERSION, make_store
+
+    save_path = tmp_path / "bad_fields.json"
+    save_path.write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA_VERSION,
+                "data": {
+                    "recent_runs": [
+                        {
+                            "floor": float("nan"),
+                            "relics": float("nan"),
+                            "gold": float("inf"),
+                            "difficulty": "novice",
+                            "score": 1,
+                            "time": 1.0,
+                        }
+                    ]
+                },
+            },
+            allow_nan=True,
+        ),
+        encoding="utf-8",
+    )
+    state = load_profile(save_path).state
+    # Whatever recovery does, a subsequent save must not raise.
+    make_store(save_path).save(state)
+
+
+def test_profile_rejects_non_finite_recent_run_values(tmp_path: Path) -> None:
+    """A corrupt recent-run entry must not emit non-standard JSON on save."""
+    save_path = tmp_path / "recent.json"
+    save_path.write_text(
+        json.dumps(
+            {
+                "schema": 5,
+                "data": {
+                    "recent_runs": [
+                        {"score": float("nan"), "time": float("inf"), "floor": 1}
+                    ]
+                },
+            },
+            allow_nan=True,
+        ),
+        encoding="utf-8",
+    )
+    state = load_profile(save_path).state
+    for entry in state["recent_runs"]:
+        assert math.isfinite(float(entry.get("score", 0)))
+        assert math.isfinite(float(entry.get("time", 0)))
+
+
+def test_profile_rejects_non_finite_best_time(tmp_path: Path) -> None:
+    """NaN/Inf best times must not silently freeze the player's record."""
+    for token in ("nan", "inf", "-inf"):
+        save_path = tmp_path / f"{token}.json"
+        save_path.write_text(
+            json.dumps({"schema": 5, "data": {"best_time": token}}), encoding="utf-8"
+        )
+        result = load_profile(save_path)
+        value = result.state["best_time"]
+        assert value is None or math.isfinite(value), token
+
+
+def test_profile_floor_cap_follows_level_constant(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A future floor must not be silently discarded by a hardcoded cap."""
+    import vaultbreak.profile as profile
+
+    monkeypatch.setattr(profile, "MAX_FLOOR", 8)
+    state = record_run({"outcome": "escaped", "floor": 8}, tmp_path / "floor8.json")
+    assert 8 in state["floors_cleared"]
+    loaded = load_profile(tmp_path / "floor8.json")
+    assert 8 in loaded.state["floors_cleared"]
+
+
 def test_component_lifecycle_and_sentinel_state_machine() -> None:
     game = VaultBreakGame(seed=42, skip_intro=True)
     scene = game.build_scene()
     crystal = scene.find_by_id("relic_inst_0:relic_crystal")
-    assert crystal is not None
+    ring = scene.find_by_id("extraction_ring")
+    assert crystal is not None and ring is not None
+    assert ring.has_component(BeaconPulseComponent)
     y0 = crystal.transform.position.y
+    scale0 = ring.transform.scale.x
     for _ in range(15):
         game.lifecycle.update(FIXED_STEP)
     assert crystal.transform.position.y != y0
+    assert ring.transform.scale.x != scale0
+
+    validated = validate_component_types(game.component_types)
+    bob_rt = component_from_dict(component_to_dict(RelicBobComponent()), validated)
+    pulse_rt = component_from_dict(component_to_dict(BeaconPulseComponent()), validated)
+    assert isinstance(bob_rt, RelicBobComponent)
+    assert isinstance(pulse_rt, BeaconPulseComponent)
 
     machine = build_sentinel_state_machine()
     assert machine.current == "patrol"
+    alert_space = machine.states["alert"].blend_space2d
+    assert alert_space is not None
+    pose_low = alert_space.sample(0.0, 0.5, 0.2)
+    pose_high = alert_space.sample(3.4, 1.5, 0.2)
+    assert pose_low["sentinel_ring"].position != pose_high["sentinel_ring"].position
+
+    libs = load_project_libraries(registry=game.assets, component_types=game.component_types)
+    loaded_machine = libs["state_machines"].load("sentinel")
+    assert loaded_machine.states["alert"].blend_space2d is not None
+
     machine.set_parameter("alertness", 1.0)
     machine.advance(0.25)
     assert machine.current == "alert"
@@ -252,8 +590,43 @@ def test_component_lifecycle_and_sentinel_state_machine() -> None:
     assert "lock_ping" in events
     machine.set_parameter("alertness", 0.0)
     machine.advance(0.25)
-    assert machine.current == "alert"
-    machine.advance(0.35)
+    assert machine.current == "patrol"
+
+
+def test_vision_cone_meshes_match_detection_cones() -> None:
+    """The drawn cones must telegraph the actual sentinel/camera detection arcs."""
+    from vaultbreak.sim import CAMERA_HALF_ANGLE_RAD, VISION_HALF_ANGLE_RAD
+
+    def half_angle(mesh: object) -> float:
+        outer = max(mesh.positions[1:], key=lambda p: math.hypot(p[0], p[2]))  # type: ignore[attr-defined]
+        return math.atan2(abs(outer[0]), -outer[2])
+
+    assert math.isclose(
+        half_angle(build_vision_cone_mesh()), VISION_HALF_ANGLE_RAD, abs_tol=1e-6
+    )
+    from vaultbreak.assets import build_camera_cone_mesh
+
+    assert math.isclose(
+        half_angle(build_camera_cone_mesh()), CAMERA_HALF_ANGLE_RAD, abs_tol=1e-6
+    )
+
+
+def test_project_libraries_name_navgrid_after_level(tmp_path: Path) -> None:
+    """A non-Floor-1 level must not overwrite/mislabel the Floor 1 navgrid."""
+    from vaultbreak.level import build_vault_level
+
+    out = ensure_project_libraries(tmp_path, level=build_vault_level(3))
+    assert Path(out["navgrid"]).name == "vault_f3.navgrid.json"
+
+
+def test_sentinel_machine_jumps_directly_between_patrol_and_chase() -> None:
+    """Threshold jumps must not waste a frame in the intermediate alert state."""
+    machine = build_sentinel_state_machine()
+    machine.set_parameter("alertness", 2.0)
+    machine.advance(1 / 60)
+    assert machine.current == "chase"
+    machine.set_parameter("alertness", 0.0)
+    machine.advance(1 / 60)
     assert machine.current == "patrol"
 
 

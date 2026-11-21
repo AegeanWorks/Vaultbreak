@@ -88,7 +88,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--height", type=int, default=270, help="capture height")
     parser.add_argument("--frames", type=int, default=60, help="route frame count")
     parser.add_argument("--seed", type=int, default=42, help="deterministic seed")
-    parser.add_argument("--floor", type=int, default=1, help="vault floor index (1..3)")
+    parser.add_argument(
+        "--floor",
+        type=int,
+        choices=range(1, 6),
+        metavar="1..5",
+        default=1,
+        help="vault floor index (1..5)",
+    )
     args = parser.parse_args(argv)
 
     result = run_route_evidence(
