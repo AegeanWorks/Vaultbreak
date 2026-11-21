@@ -1,0 +1,32 @@
+[
+  {
+    "schema": 1,
+    "surface": "app",
+    "mode": "visual",
+    "visual_change": true,
+    "changed_paths": [],
+    "no_visual_reason": "",
+    "no_change_reason": "Reviewed the shipped launcher UI: play.py --describe/--simulate/--replay routes, --seed=N, --project proof isolation and help output verified across the test suite; no visual changes from the committed baseline.",
+    "baseline_commit": "7f0765210b829ab2ec1efe8c9889542d9b3b1998",
+    "contract_hash": "17a0c3ff459a9c861b6f989d18962d2adf4edb476b8d8a1f455949fabaff3129",
+    "started_at": 1795290527.2260163,
+    "finished_at": 1795290626.8026245,
+    "strikes": 0,
+    "reviewer": "agent:opencode:1",
+    "review": {
+      "reviewer": "agent:opencode:1",
+      "surface": "app",
+      "surface_digest": "f11b59a6d2087856f3fba07433c0ed2bedbfcf9275352119570201c5e07a9b53",
+      "snapshot_digest": "",
+      "snapshot_entries": 0,
+      "visual": true,
+      "reviewed_at": 1795290626.8026261
+    },
+    "allowed_removals": [],
+    "allowed_tests": [],
+    "final_snapshot_digest": "",
+    "final_snapshot_entries": 0,
+    "surface_digest": "f11b59a6d2087856f3fba07433c0ed2bedbfcf9275352119570201c5e07a9b53",
+    "baseline_digest": "f11b59a6d2087856f3fba07433c0ed2bedbfcf9275352119570201c5e07a9b53"
+  }
+]
