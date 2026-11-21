@@ -12,6 +12,7 @@
   ],
   "commands": {
     "fast": "python -m pytest -q",
+    "fast_timeout": 600,
     "snapshot": "",
     "interaction": "",
     "interaction_timeout": 120
