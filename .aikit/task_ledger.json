@@ -1,66 +1,27 @@
 {
   "version": 1,
   "active_task": {
-    "task_id": "vaultbreak-upgrade-v4",
+    "task_id": "vaultbreak-delivery-config",
     "last_phase": "phase 4",
     "active_phase": 5,
     "status": "completed",
-    "updated_at": 1795288036.8692393,
+    "updated_at": 1795290969.2289202,
     "owner": "opencode:1",
-    "lease_until": 1795295236.8692393,
-    "started_by": "antigravity:1",
-    "continuations": [
-      {
-        "agent": "opencode:1",
-        "from": "antigravity:1",
-        "at": 1795288036.8692393
-      }
-    ],
+    "lease_until": 1795298169.2289202,
+    "started_by": "opencode:1",
+    "continuations": [],
     "workspaces": [
       {
         "name": "vaultbreak",
         "path": "projects/vaultbreak"
       }
     ],
-    "completed_at": 1795288522.6597376,
-    "completed_head": "cbbb838aa38c4cba409c915ed211e1b6878dc57a",
-    "completed_tree": "2eada7066832827104a2716727a3f6ebfbca8617"
+    "completed_without_impact_assessment": true,
+    "completed_at": 1795291007.1747046,
+    "completed_head": "96f778cf896df7ffd65537747f4b249f17c29981",
+    "completed_tree": "eed05c8bf8886ef42ec0c921860238d5773e6990"
   },
   "checkpoints": [
-    {
-      "task_id": "vaultbreak-upgrade-v2",
-      "phase": "phase 3",
-      "phase_num": 3,
-      "description": "[2/6] Implemented 3-floor VaultLevel, directional vision cones, cycling lasers, gold caches, scan/cloak, ranks, and 8 passing sim tests",
-      "files_affected": [],
-      "status": "in_progress",
-      "timestamp": 1795204390.3724258,
-      "timestamp_str": "2026-11-20 22:53:10",
-      "agent": "antigravity:1",
-      "workspaces": [
-        {
-          "name": "vaultbreak",
-          "path": "projects/vaultbreak"
-        }
-      ]
-    },
-    {
-      "task_id": "vaultbreak-upgrade-v2",
-      "phase": "phase 3",
-      "phase_num": 3,
-      "description": "[3/6] Added glTF guardian asset, 2-bone skinned banner, BlendSpace1D, RootMotionBody, v3 profile, and WAV soundtrack",
-      "files_affected": [],
-      "status": "in_progress",
-      "timestamp": 1795204595.6444077,
-      "timestamp_str": "2026-11-20 22:56:35",
-      "agent": "antigravity:1",
-      "workspaces": [
-        {
-          "name": "vaultbreak",
-          "path": "projects/vaultbreak"
-        }
-      ]
-    },
     {
       "task_id": "vaultbreak-upgrade-v2",
       "phase": "phase 3",
@@ -377,6 +338,41 @@
       "timestamp": 1795290736.4821615,
       "timestamp_str": "2026-11-21 22:52:16",
       "agent": "opencode:1"
+    },
+    {
+      "task_id": "vaultbreak-delivery-config",
+      "phase": "phase 4",
+      "phase_num": 4,
+      "description": "Raised UI fast-proof timeout to 600s and closed the launcher UI surface review as part of public delivery.",
+      "files_affected": [],
+      "status": "in_progress",
+      "timestamp": 1795290969.2289202,
+      "timestamp_str": "2026-11-21 22:56:09",
+      "agent": "opencode:1",
+      "checklists": "passed",
+      "workspaces": [
+        {
+          "name": "vaultbreak",
+          "path": "projects/vaultbreak"
+        }
+      ]
+    },
+    {
+      "task_id": "vaultbreak-delivery-config",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'vaultbreak-delivery-config' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795291008.2107372,
+      "timestamp_str": "2026-11-21 22:56:48",
+      "agent": "opencode:1",
+      "head": "96f778cf896df7ffd65537747f4b249f17c29981",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
     }
   ]
 }
