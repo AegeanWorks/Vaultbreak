@@ -29,30 +29,6 @@
   "checkpoints": [
     {
       "task_id": "vaultbreak-upgrade-v2",
-      "phase": "phase 2",
-      "phase_num": 2,
-      "description": "[1/6] Plan VaultBreak v2: 3 floors, vision cones, lasers, scanner/cloak, glTF/skinning/root-motion/blendspace/sprites/evidence/soundtrack",
-      "files_affected": [],
-      "status": "in_progress",
-      "timestamp": 1795204173.7317731,
-      "timestamp_str": "2026-11-20 22:49:33",
-      "agent": "antigravity:1",
-      "impact_assessment": {
-        "why": "Elevate VaultBreak into a rich multi-floor 3D stealth heist game while expanding live Keystone testbed coverage to glTF, skinning, BlendSpace1D, RootMotionPresenter, overlap_scene, Sprite nodes, culling, instancing, evidence routes, scene diff/history, agents, WAV soundtrack, and project export.",
-        "benefits": "Genuine stealth gameplay (directional guard cones, timed lasers, cloak, pulse scanner, 3 floors, ranks) plus near-complete Keystone 0.45.0 subsystem coverage.",
-        "risks": "contract: glTF/skinning/BlendSpace1D codec edge cases; dependency: none new; concurrency: none; state: multi-floor/v3 profile migration and HeistBot escaping all 3 floors deterministically.",
-        "mitigation": "Verify glTF/skin/BlendSpace/RootMotion against Keystone v0.45.0 directly, keep default floor=1/difficulty='standard' backward compatible, test v1->v2->v3 migrations, and gate every milestone with pytest and aikit.py check."
-      },
-      "plan_digest": "b08ce68beb991c837c466c8639605a87c8d25e8d01c2d334d00079fd4e9d898a",
-      "workspaces": [
-        {
-          "name": "vaultbreak",
-          "path": "projects/vaultbreak"
-        }
-      ]
-    },
-    {
-      "task_id": "vaultbreak-upgrade-v2",
       "phase": "phase 3",
       "phase_num": 3,
       "description": "[2/6] Implemented 3-floor VaultLevel, directional vision cones, cycling lasers, gold caches, scan/cloak, ranks, and 8 passing sim tests",
@@ -391,6 +367,16 @@
         ],
         "forced": false
       }
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v4",
+      "phase": "delivered_after",
+      "phase_num": 5,
+      "description": "UI fast-proof timeout raised (7f07652) and the launcher UI surface reviewed and closed after task completion; both are follow-on delivery of the same v4 testbed.",
+      "status": "completed",
+      "timestamp": 1795290736.4821615,
+      "timestamp_str": "2026-11-21 22:52:16",
+      "agent": "opencode:1"
     }
   ]
 }
