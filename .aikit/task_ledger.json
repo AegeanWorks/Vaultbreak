@@ -3,8 +3,8 @@
   "active_task": {
     "task_id": "vaultbreak-upgrade-v4",
     "last_phase": "phase 4",
-    "active_phase": 4,
-    "status": "in_progress",
+    "active_phase": 5,
+    "status": "completed",
     "updated_at": 1795288036.8692393,
     "owner": "opencode:1",
     "lease_until": 1795295236.8692393,
@@ -21,26 +21,12 @@
         "name": "vaultbreak",
         "path": "projects/vaultbreak"
       }
-    ]
+    ],
+    "completed_at": 1795288522.6597376,
+    "completed_head": "cbbb838aa38c4cba409c915ed211e1b6878dc57a",
+    "completed_tree": "2eada7066832827104a2716727a3f6ebfbca8617"
   },
   "checkpoints": [
-    {
-      "task_id": "vaultbreak-testbed-v1",
-      "phase": "completed",
-      "phase_num": 5,
-      "description": "Task 'vaultbreak-testbed-v1' completed successfully.",
-      "status": "completed",
-      "timestamp": 1795203775.995902,
-      "timestamp_str": "2026-11-20 22:42:55",
-      "agent": "antigravity:1",
-      "head": "4b1ebdb91012493388e0d2f985080b23b59b5cb2",
-      "delivery": {
-        "roots": [
-          "."
-        ],
-        "forced": false
-      }
-    },
     {
       "task_id": "vaultbreak-upgrade-v2",
       "phase": "phase 2",
@@ -388,6 +374,23 @@
         }
       ],
       "continued_from": "antigravity:1"
+    },
+    {
+      "task_id": "vaultbreak-upgrade-v4",
+      "phase": "completed",
+      "phase_num": 5,
+      "description": "Task 'vaultbreak-upgrade-v4' completed successfully.",
+      "status": "completed",
+      "timestamp": 1795288522.9430335,
+      "timestamp_str": "2026-11-21 22:15:22",
+      "agent": "opencode:1",
+      "head": "cbbb838aa38c4cba409c915ed211e1b6878dc57a",
+      "delivery": {
+        "roots": [
+          "."
+        ],
+        "forced": false
+      }
     }
   ]
 }
