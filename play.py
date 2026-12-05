@@ -24,6 +24,8 @@ from pathlib import Path
 
 GAME_DIR = Path(__file__).resolve().parent
 KEYSTONE_DIR = GAME_DIR.parent / "keystone"
+if (GAME_DIR / "vendor" / "keystone" / "__main__.py").is_file():
+    KEYSTONE_DIR = GAME_DIR / "vendor"
 GAME_SPEC = "vaultbreak.game:VaultBreakGameLive"
 # Headless proofs run frames to completion; they must not write the real
 # player profile, so use the non-persisting class for those commands.
